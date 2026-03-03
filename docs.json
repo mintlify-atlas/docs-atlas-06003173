@@ -82,6 +82,7 @@
             "group": "Classes & Types",
             "pages": [
               "api/hot-toast-ref",
+              "api/hot-toast-builder",
               "api/toast-config",
               "api/toast-options",
               "api/types"

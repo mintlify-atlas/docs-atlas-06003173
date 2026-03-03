@@ -1,0 +1,348 @@
+---
+title: HotToastBuilder
+description: Fluent builder for creating complex toast configurations
+---
+
+`HotToastBuilder` is a fluent builder class that provides a chainable API for creating toasts with complex configurations, especially useful for building grouped toasts.
+
+## Importing
+
+```typescript
+import { HotToastBuilder } from '@ngxpert/hot-toast';
+```
+
+## Constructor
+
+```typescript
+constructor(message: Content, service: HotToastService)
+```
+
+<ParamField path="message" type="Content" required>
+  The message content for the toast. Can be a string, TemplateRef, or Component.
+</ParamField>
+
+<ParamField path="service" type="HotToastService" required>
+  The HotToastService instance to use for creating the toast.
+</ParamField>
+
+**Example:**
+
+```typescript
+import { Component, inject } from '@angular/core';
+import { HotToastBuilder, HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-example',
+  template: `<button (click)="showToast()">Show Toast</button>`
+})
+export class ExampleComponent {
+  private toast = inject(HotToastService);
+
+  showToast() {
+    const builder = new HotToastBuilder('Hello World!', this.toast);
+    builder.success();
+  }
+}
+```
+
+## Methods
+
+### setOptions()
+
+Sets configuration options for the toast. Returns `this` for method chaining.
+
+```typescript
+setOptions(options: ToastOptions<DataType>): this
+```
+
+<ParamField path="options" type="ToastOptions<DataType>" required>
+  Configuration options to apply to the toast.
+</ParamField>
+
+**Example:**
+
+```typescript
+const builder = new HotToastBuilder('Message', this.toast)
+  .setOptions({
+    duration: 5000,
+    position: 'bottom-right',
+    icon: '🎉'
+  });
+```
+
+---
+
+### addChild()
+
+Adds a child toast to create a grouped toast. Returns `this` for method chaining.
+
+```typescript
+addChild(child: HotToastBuilder<unknown>): this
+```
+
+<ParamField path="child" type="HotToastBuilder<unknown>" required>
+  A child HotToastBuilder instance to add to the group.
+</ParamField>
+
+**Example:**
+
+```typescript
+const child1 = new HotToastBuilder('Child 1', this.toast);
+const child2 = new HotToastBuilder('Child 2', this.toast);
+
+const parent = new HotToastBuilder('Parent', this.toast)
+  .addChild(child1)
+  .addChild(child2)
+  .success();
+```
+
+---
+
+### create()
+
+Creates the toast but doesn't show it immediately. Use this when you need to control when the toast becomes visible.
+
+```typescript
+create(method: ToastMethod = 'show'): CreateHotToastRef<DataType>
+```
+
+<ParamField path="method" type="ToastMethod" default="'show'">
+  The toast type to create. One of: `'show'`, `'success'`, `'error'`, `'warning'`, `'info'`, or `'loading'`.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType>` - A reference to the created toast (initially hidden)
+
+**Example:**
+
+```typescript
+const builder = new HotToastBuilder('Hidden toast', this.toast);
+const toastRef = builder.create('success');
+
+// Show it later
+toastRef.show();
+```
+
+---
+
+### show()
+
+Creates and displays a blank toast.
+
+```typescript
+show(): CreateHotToastRef<DataType>
+```
+
+**Returns:** `CreateHotToastRef<DataType>`
+
+**Example:**
+
+```typescript
+new HotToastBuilder('Basic message', this.toast)
+  .setOptions({ duration: 4000 })
+  .show();
+```
+
+---
+
+### success()
+
+Creates and displays a success toast.
+
+```typescript
+success(): CreateHotToastRef<DataType>
+```
+
+**Returns:** `CreateHotToastRef<DataType>`
+
+**Example:**
+
+```typescript
+new HotToastBuilder('Operation successful!', this.toast).success();
+```
+
+---
+
+### error()
+
+Creates and displays an error toast.
+
+```typescript
+error(): CreateHotToastRef<DataType>
+```
+
+**Returns:** `CreateHotToastRef<DataType>`
+
+**Example:**
+
+```typescript
+new HotToastBuilder('An error occurred', this.toast).error();
+```
+
+---
+
+### warning()
+
+Creates and displays a warning toast.
+
+```typescript
+warning(): CreateHotToastRef<DataType>
+```
+
+**Returns:** `CreateHotToastRef<DataType>`
+
+**Example:**
+
+```typescript
+new HotToastBuilder('Please be careful', this.toast).warning();
+```
+
+---
+
+### info()
+
+Creates and displays an info toast.
+
+```typescript
+info(): CreateHotToastRef<DataType>
+```
+
+**Returns:** `CreateHotToastRef<DataType>`
+
+**Example:**
+
+```typescript
+new HotToastBuilder('For your information', this.toast).info();
+```
+
+---
+
+### loading()
+
+Creates and displays a loading toast.
+
+```typescript
+loading(): CreateHotToastRef<DataType>
+```
+
+**Returns:** `CreateHotToastRef<DataType>`
+
+**Example:**
+
+```typescript
+new HotToastBuilder('Loading data...', this.toast).loading();
+```
+
+## Properties
+
+### afterGroupRefsAttached
+
+An observable that emits when all child toast references have been attached to the parent toast.
+
+```typescript
+get afterGroupRefsAttached(): Observable<CreateHotToastRef<unknown>[]>
+```
+
+**Returns:** `Observable<CreateHotToastRef<unknown>[]>` - Observable that emits the array of child toast references
+
+**Example:**
+
+```typescript
+const parent = new HotToastBuilder('Parent', this.toast)
+  .addChild(new HotToastBuilder('Child 1', this.toast))
+  .addChild(new HotToastBuilder('Child 2', this.toast));
+
+const toastRef = parent.success();
+
+parent.afterGroupRefsAttached.subscribe((childRefs) => {
+  console.log(`${childRefs.length} children attached`);
+});
+```
+
+## Complete example
+
+Here's a comprehensive example demonstrating the builder pattern for grouped toasts:
+
+```typescript
+import { Component, inject, TemplateRef, ViewChild } from '@angular/core';
+import { HotToastBuilder, HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-file-upload',
+  template: `
+    <ng-template #groupTemplate>
+      <strong>Uploading Files</strong>
+    </ng-template>
+    <button (click)="uploadFiles()">Upload Files</button>
+  `
+})
+export class FileUploadComponent {
+  @ViewChild('groupTemplate') groupTemplate!: TemplateRef<any>;
+  private toast = inject(HotToastService);
+
+  uploadFiles() {
+    const files = ['document.pdf', 'image.png', 'video.mp4'];
+    
+    const parentBuilder = new HotToastBuilder(this.groupTemplate, this.toast)
+      .setOptions({
+        position: 'bottom-right',
+        group: {
+          expandAndCollapsible: true
+        }
+      });
+
+    // Add child toasts for each file
+    files.forEach((file) => {
+      const child = new HotToastBuilder(`${file}`, this.toast)
+        .setOptions({
+          icon: '📄',
+          autoClose: false
+        });
+      parentBuilder.addChild(child);
+    });
+
+    // Create and show the parent toast with all children
+    const parentRef = parentBuilder.success();
+
+    // Listen for when children are attached
+    parentBuilder.afterGroupRefsAttached.subscribe((childRefs) => {
+      console.log(`Started uploading ${childRefs.length} files`);
+      
+      // Simulate file uploads
+      childRefs.forEach((ref, index) => {
+        setTimeout(() => {
+          ref.updateToast({ type: 'success' });
+          ref.updateMessage(`✅ ${files[index]}`);
+        }, (index + 1) * 1000);
+      });
+    });
+  }
+}
+```
+
+## When to use HotToastBuilder
+
+Use `HotToastBuilder` when you need to:
+
+- Create complex grouped toasts with parent-child relationships
+- Build toast configurations programmatically in a loop
+- Need fine-grained control over toast creation timing with `create()`
+- Prefer a fluent/chainable API style
+
+For simple toasts, using `HotToastService` directly is more concise:
+
+```typescript
+// Simple - use service directly
+this.toast.success('Done!');
+
+// Complex - use builder
+new HotToastBuilder('Parent', this.toast)
+  .addChild(new HotToastBuilder('Child 1', this.toast))
+  .addChild(new HotToastBuilder('Child 2', this.toast))
+  .success();
+```
+
+## See also
+
+- [HotToastService](/api/hot-toast-service) - Main service for creating toasts
+- [Grouping guide](/guides/grouping) - Learn about toast grouping patterns
+- [ToastOptions](/api/toast-options) - Configuration options for toasts
