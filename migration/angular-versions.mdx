@@ -1,0 +1,294 @@
+---
+title: "Angular version compatibility"
+description: "Compatibility matrix and migration guide for different Angular versions"
+---
+
+## Compatibility matrix
+
+Hot Toast supports multiple Angular versions. Use the table below to determine which version of `@ngxpert/hot-toast` is compatible with your Angular version.
+
+| @ngxpert/hot-toast | Angular version | @ngneat/overview |
+| --- | --- | --- |
+| 6.x | >= 21 | 7.0.0 |
+| 5.x | >= 20 < 21 | 6.1.1 |
+| 4.x | >= 19 < 20 | 6.1.1 |
+| 3.x | >= 18 < 19 | 6.1.1 |
+| 1.x, 2.x | >= 17 < 18 | 6.0.0 |
+
+<Note>
+For older Angular versions (< 17), continue using [@ngneat/hot-toast](https://www.npmjs.com/package/@ngneat/hot-toast) from npm.
+</Note>
+
+## Installation by Angular version
+
+<AccordionGroup>
+  <Accordion title="Angular 21+" icon="angular" defaultOpen>
+    Use the Angular CLI schematic for the easiest installation:
+
+    ```bash
+    ng add @ngxpert/hot-toast
+    ```
+
+    Or install manually:
+
+    ```bash
+    npm install @ngneat/overview@7.0.0 @ngxpert/hot-toast@6
+    ```
+  </Accordion>
+
+  <Accordion title="Angular 20" icon="angular">
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@5
+    ```
+  </Accordion>
+
+  <Accordion title="Angular 19" icon="angular">
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@4
+    ```
+  </Accordion>
+
+  <Accordion title="Angular 18" icon="angular">
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@3
+    ```
+  </Accordion>
+
+  <Accordion title="Angular 17" icon="angular">
+    ```bash
+    npm install @ngneat/overview@6.0.0 @ngxpert/hot-toast@2
+    ```
+  </Accordion>
+
+  <Accordion title="Angular 16" icon="angular">
+    ```bash
+    npm install @ngneat/overview@5.1.1 @ngneat/hot-toast@6
+    ```
+
+    <Warning>
+    For Angular 16 and below, use the `@ngneat/hot-toast` package instead of `@ngxpert/hot-toast`.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Angular 15" icon="angular">
+    ```bash
+    npm install @ngneat/overview@3.0.0 @ngneat/hot-toast@5
+    ```
+
+    <Warning>
+    For Angular 15 and below, use the `@ngneat/hot-toast` package instead of `@ngxpert/hot-toast`.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Angular 13-14" icon="angular">
+    ```bash
+    npm install @ngneat/overview@3.0.0 @ngneat/hot-toast@4
+    ```
+
+    <Warning>
+    For Angular 14 and below, use the `@ngneat/hot-toast` package instead of `@ngxpert/hot-toast`.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Angular 9-12" icon="angular">
+    ```bash
+    npm install @ngneat/overview@2.0.2 @ngneat/hot-toast@3
+    ```
+
+    <Warning>
+    For Angular 12 and below, use the `@ngneat/hot-toast` package instead of `@ngxpert/hot-toast`.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## Migrating between Angular versions
+
+### Upgrading to Angular 21 (Hot Toast v6)
+
+<Steps>
+  <Step title="Update Angular">
+    Follow the [Angular Update Guide](https://update.angular.io/) to upgrade your Angular application to version 21.
+  </Step>
+
+  <Step title="Install Hot Toast v6">
+    ```bash
+    npm install @ngneat/overview@7.0.0 @ngxpert/hot-toast@6
+    ```
+  </Step>
+
+  <Step title="Review breaking changes">
+    Hot Toast v6 includes the following breaking changes:
+
+    - **Zoneless change detection**: The library now uses zoneless change detection and removes the `zone.js` dependency
+    - **Component inputs**: Component inputs now use the modern `input()` syntax
+    - **Popover API support**: New popover API integration for better performance
+  </Step>
+
+  <Step title="Test your application">
+    Thoroughly test your toast notifications to ensure they work correctly with the new version.
+  </Step>
+</Steps>
+
+### Upgrading to Angular 20 (Hot Toast v5)
+
+<Steps>
+  <Step title="Update Angular">
+    Follow the [Angular Update Guide](https://update.angular.io/) to upgrade your Angular application to version 20.
+  </Step>
+
+  <Step title="Install Hot Toast v5">
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@5
+    ```
+  </Step>
+
+  <Step title="Review breaking changes">
+    Hot Toast v5 includes Angular 20 support with no additional breaking changes from v4.
+  </Step>
+</Steps>
+
+### Upgrading to Angular 19 (Hot Toast v4)
+
+<Steps>
+  <Step title="Update Angular">
+    Follow the [Angular Update Guide](https://update.angular.io/) to upgrade your Angular application to version 19.
+  </Step>
+
+  <Step title="Install Hot Toast v4">
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@4
+    ```
+  </Step>
+
+  <Step title="Review breaking changes">
+    Hot Toast v4 includes Angular 19 support with improved schematics support via `ng add`.
+  </Step>
+</Steps>
+
+### Upgrading to Angular 18 (Hot Toast v3)
+
+<Steps>
+  <Step title="Update Angular">
+    Follow the [Angular Update Guide](https://update.angular.io/) to upgrade your Angular application to version 18.
+  </Step>
+
+  <Step title="Install Hot Toast v3">
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@3
+    ```
+  </Step>
+
+  <Step title="Review breaking changes">
+    Hot Toast v3 includes Angular 18 compatibility updates. No major API changes from v2.
+  </Step>
+</Steps>
+
+### Upgrading from Hot Toast v1 to v2
+
+<Warning>
+**Breaking change**: The `<div>` wrapper surrounding `<ng-container>` has been removed from `.hot-toast-message` for better layout structure.
+</Warning>
+
+<Steps>
+  <Step title="Install Hot Toast v2">
+    ```bash
+    npm install @ngneat/overview@6.0.0 @ngxpert/hot-toast@2
+    ```
+  </Step>
+
+  <Step title="Update custom templates">
+    If you use custom templates with `ng-template`, you may need to adjust your layout since the wrapper `<div>` has been removed.
+
+    **Before (v1):**
+    ```html
+    <div class="hot-toast-message">
+      <div>
+        <ng-container>
+          <!-- Your content -->
+        </ng-container>
+      </div>
+    </div>
+    ```
+
+    **After (v2):**
+    ```html
+    <div class="hot-toast-message">
+      <ng-container>
+        <!-- Your content -->
+      </ng-container>
+    </div>
+    ```
+  </Step>
+
+  <Step title="Test custom styling">
+    Verify that any custom CSS targeting `.hot-toast-message` elements still works correctly.
+  </Step>
+</Steps>
+
+## Peer dependencies
+
+Hot Toast requires the following peer dependencies:
+
+```json
+{
+  "@angular/common": ">= 21.0.0",
+  "@angular/core": ">= 21.0.0",
+  "@ngneat/overview": ">= 7.0.0"
+}
+```
+
+<Note>
+The version numbers above are for the latest version (v6). Refer to the [compatibility matrix](#compatibility-matrix) for specific version requirements.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Version mismatch errors" icon="triangle-exclamation">
+    If you encounter peer dependency warnings, ensure that:
+
+    1. Your Angular version matches the compatible Hot Toast version
+    2. You've installed the correct version of `@ngneat/overview`
+    3. All peer dependencies are satisfied
+
+    Run `npm ls` to check your dependency tree for conflicts.
+  </Accordion>
+
+  <Accordion title="Toasts not displaying after upgrade" icon="eye-slash">
+    After upgrading:
+
+    1. Clear your `node_modules` and reinstall:
+       ```bash
+       rm -rf node_modules package-lock.json
+       npm install
+       ```
+
+    2. Ensure you've imported the styles in your application:
+       ```scss
+       @use '@ngxpert/hot-toast/src/styles/styles.scss';
+       ```
+
+    3. Verify that `provideHotToastConfig()` is included in your providers
+  </Accordion>
+
+  <Accordion title="TypeScript errors after upgrade" icon="code">
+    If you encounter TypeScript errors:
+
+    1. Ensure your TypeScript version is compatible with your Angular version
+    2. Clear your build cache and rebuild:
+       ```bash
+       rm -rf .angular
+       ng build
+       ```
+
+    3. Check that you're using the correct import paths
+  </Accordion>
+</AccordionGroup>
+
+## Getting help
+
+If you encounter issues during migration:
+
+- Check the [CHANGELOG](https://github.com/ngxpert/hot-toast/blob/main/CHANGELOG.md) for detailed release notes
+- Review [GitHub Issues](https://github.com/ngxpert/hot-toast/issues) for known problems
+- Ask for help in [GitHub Discussions](https://github.com/ngxpert/hot-toast/discussions)

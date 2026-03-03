@@ -1,0 +1,514 @@
+---
+title: Advanced patterns
+description: Complex use cases including observables, grouping, and persistence
+---
+
+## Observable patterns
+
+The `observe` operator automatically manages toast states for async operations.
+
+### Basic observable toast
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+import { HttpClient } from '@angular/common/http';
+import { catchError, of } from 'rxjs';
+
+export class MyComponent {
+  constructor(
+    private toast: HotToastService,
+    private http: HttpClient
+  ) {}
+
+  saveSettings(settings: any) {
+    this.http.post('/api/settings', settings)
+      .pipe(
+        this.toast.observe({
+          loading: 'Saving...',
+          success: 'Settings saved!',
+          error: 'Could not save.',
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe();
+  }
+}
+```
+
+### Observable with functions
+
+Access the response or error data using functions.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+import { HttpClient } from '@angular/common/http';
+import { catchError, of } from 'rxjs';
+
+interface SaveResponse {
+  itemsSaved: number;
+}
+
+export class MyComponent {
+  constructor(
+    private toast: HotToastService,
+    private http: HttpClient
+  ) {}
+
+  saveSettings(settings: any) {
+    this.http.post<SaveResponse>('/api/settings', settings)
+      .pipe(
+        this.toast.observe({
+          loading: 'Saving...',
+          success: (response) => `Saved ${response.itemsSaved} items!`,
+          error: (error) => `Failed: ${error.message}`,
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe();
+  }
+}
+```
+
+### Observable with templates
+
+Use Angular templates for rich toast content.
+
+<CodeGroup>
+
+```typescript Component
+import { Component, ViewChild } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { HttpClient } from '@angular/common/http';
+import { from, catchError, of } from 'rxjs';
+
+@Component({
+  selector: 'app-my-component',
+  templateUrl: './my-component.component.html',
+})
+export class MyComponent {
+  @ViewChild('success') successTemplate;
+  @ViewChild('error') errorTemplate;
+
+  constructor(
+    private toast: HotToastService,
+    private http: HttpClient
+  ) {}
+
+  saveSettings(settings: any) {
+    this.http.post('/api/settings', settings)
+      .pipe(
+        this.toast.observe({
+          loading: 'Saving...',
+          success: this.successTemplate,
+          error: this.errorTemplate,
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe();
+  }
+}
+```
+
+```html Template
+<ng-template #success>
+  <b>Settings saved!</b>
+</ng-template>
+
+<ng-template #error>
+  <b>Could not save.</b>
+</ng-template>
+```
+
+</CodeGroup>
+
+## Toast reference management
+
+Manipulate toasts programmatically using toast references.
+
+### Close manually
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    const ref = this.toast.show(
+      'I will be closed using ref.',
+      { autoClose: false, icon: '🕵️' }
+    );
+
+    setTimeout(() => {
+      ref.close();
+    }, 3000);
+  }
+}
+```
+
+### Update message
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    const ref = this.toast.show(
+      'My message will be changed in 3 seconds.',
+      { autoClose: false, icon: '⏲️', dismissible: true }
+    );
+
+    setTimeout(() => {
+      ref.updateMessage('Message updated!');
+    }, 3000);
+  }
+}
+```
+
+### Update options
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    const ref = this.toast.loading('Processing...');
+
+    // Simulate async operation
+    setTimeout(() => {
+      ref.updateToast({
+        type: 'success',
+        message: 'Complete!',
+        duration: 3000,
+      });
+    }, 2000);
+  }
+}
+```
+
+## Event handling
+
+Subscribe to toast lifecycle events.
+
+```typescript
+import { HotToastService, HotToastClose } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    const toastRef = this.toast.show('Events', {
+      dismissible: true,
+      duration: 5000,
+    });
+
+    toastRef.afterClosed.subscribe((event: HotToastClose) => {
+      console.log('Toast closed:', event);
+      // event contains: { dismissedByAction: boolean, id: string }
+
+      if (event.dismissedByAction) {
+        console.log('User dismissed the toast');
+      } else {
+        console.log('Toast auto-closed');
+      }
+    });
+  }
+}
+```
+
+## Grouping toasts
+
+Create collapsible notification groups for better UX.
+
+### Pre-grouping (recommended)
+
+Create the parent and all children before showing.
+
+<CodeGroup>
+
+```typescript Component
+import { Component, ViewChild } from '@angular/core';
+import {
+  HotToastService,
+  HotToastBuilder,
+  HotToastGroupChild,
+} from '@ngxpert/hot-toast';
+import { Content } from '@ngneat/overview';
+
+@Component({
+  selector: 'app-notifications',
+  templateUrl: './notifications.component.html',
+})
+export class NotificationsComponent {
+  @ViewChild('groupTemplate') groupTemplate;
+  @ViewChild('groupItemTemplate') groupItemTemplate;
+
+  constructor(private toast: HotToastService) {}
+
+  showNotifications() {
+    // Create parent toast builder
+    const parentBuilder = new HotToastBuilder(
+      this.groupTemplate,
+      this.toast
+    ).setOptions({
+      position: 'top-right',
+      autoClose: false,
+      className: 'notification-group',
+      group: {
+        className: 'notification-group',
+      },
+    });
+
+    // Create child toasts
+    const children = this.getNotifications().map((notification) => {
+      return new HotToastBuilder(
+        this.groupItemTemplate,
+        this.toast
+      ).setOptions(notification.options);
+    });
+
+    // Add children to parent
+    children.forEach((child) => parentBuilder.addChild(child));
+
+    // Create the toast (but don't show yet)
+    const parentRef = parentBuilder.create();
+
+    // Show once all refs are attached
+    parentRef.afterGroupRefsAttached.subscribe(() => {
+      parentRef.show();
+    });
+  }
+
+  getNotifications(): HotToastGroupChild[] {
+    return [
+      {
+        options: {
+          message: this.groupItemTemplate,
+          data: {
+            title: 'New Message!',
+            subtitle: 'Sarah sent you a message.',
+            time: 'Just Now',
+            icon: '🗨️',
+          },
+          autoClose: false,
+        },
+      },
+      {
+        options: {
+          message: this.groupItemTemplate,
+          data: {
+            title: 'Level Up!',
+            subtitle: "You've unlocked a new achievement.",
+            time: '2 min ago',
+            icon: '✅',
+          },
+          autoClose: false,
+        },
+      },
+    ];
+  }
+
+  visibleToasts(toastRefs: any[]) {
+    return toastRefs.filter((t) => t.getToast().visible).length;
+  }
+}
+```
+
+```html Template
+<ng-template #groupTemplate let-toastRef>
+  <div class="flex gap-2 w-full items-center">
+    <div class="flex items-center justify-center text-xl">
+      @if (visibleToasts(toastRef.groupRefs) === 0) {
+        🔕
+      } @else {
+        🔔
+      }
+    </div>
+    <div>
+      <div class="font-medium">
+        @if (visibleToasts(toastRef.groupRefs) === 0) {
+          No
+        } @else {
+          {{ visibleToasts(toastRef.groupRefs) }}
+        }
+        New Activities
+      </div>
+      <div class="text-gray-500">
+        @if (visibleToasts(toastRef.groupRefs) === 0) {
+          You're all caught up!
+        } @else {
+          What's happening around you!
+        }
+      </div>
+    </div>
+    @if (visibleToasts(toastRef.groupRefs) > 0) {
+      <button
+        (click)="toastRef.toggleGroup()"
+        class="ml-auto"
+        [attr.aria-label]="toastRef.groupExpanded ? 'Collapse' : 'Expand'"
+      >
+        {{ toastRef.groupExpanded ? '▼' : '▶' }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #groupItemTemplate let-toastRef>
+  <div class="flex gap-2 w-full">
+    <div class="text-xl">{{ toastRef.data.icon }}</div>
+    <div>
+      <div class="font-medium">{{ toastRef.data.title }}</div>
+      <div class="text-sm text-gray-500">{{ toastRef.data.subtitle }}</div>
+    </div>
+    <div class="text-xs text-gray-500 ml-auto">
+      {{ toastRef.data.time }}
+    </div>
+  </div>
+</ng-template>
+```
+
+</CodeGroup>
+
+### Post-grouping
+
+Add children to an already-displayed parent toast.
+
+```typescript
+import { Component, ViewChild } from '@angular/core';
+import { HotToastService, CreateHotToastRef } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-notifications',
+  templateUrl: './notifications.component.html',
+})
+export class NotificationsComponent {
+  @ViewChild('groupTemplate') groupTemplate;
+  @ViewChild('groupItemTemplate') groupItemTemplate;
+  parentRef: CreateHotToastRef<unknown>;
+  notificationCounter = 0;
+
+  constructor(private toast: HotToastService) {}
+
+  showParentToast() {
+    this.parentRef = this.toast.show(this.groupTemplate, {
+      position: 'top-right',
+      autoClose: false,
+      className: 'notification-group',
+      group: {
+        className: 'notification-group',
+      },
+    });
+  }
+
+  addNotification() {
+    const notifications = this.getNotifications();
+    const notification =
+      notifications[this.notificationCounter++ % notifications.length];
+
+    this.toast.show(notification.options.message, {
+      ...notification.options,
+      group: { parent: this.parentRef },
+    });
+  }
+}
+```
+
+<Tip>
+  Use pre-grouping when you have all notifications ready. Use post-grouping for real-time notifications that arrive dynamically.
+</Tip>
+
+## Persistent toasts
+
+Limit how many times a toast is shown using localStorage or sessionStorage.
+
+### Show once across sessions
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showWelcomeToast() {
+    this.toast.show(
+      'Welcome! This message will only appear once.',
+      {
+        id: 'welcome-toast',
+        persist: {
+          enabled: true,
+          // Defaults: count: 1, storage: 'local', key: 'ngh_${id}'
+        },
+      }
+    );
+  }
+}
+```
+
+### Show maximum 3 times
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showTipToast() {
+    this.toast.info('Pro tip: You can drag toasts!', {
+      id: 'drag-tip',
+      persist: {
+        enabled: true,
+        count: 3,
+        storage: 'local',
+      },
+    });
+  }
+}
+```
+
+### Session-based persistence
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showSessionToast() {
+    this.toast.show('This shows once per browser session', {
+      id: 'session-toast',
+      persist: {
+        enabled: true,
+        storage: 'session',
+      },
+    });
+  }
+}
+```
+
+<Note>
+  To reset persistence and show the toast again, clear the storage entry using your browser's developer tools or programmatically with `localStorage.clear()` or `sessionStorage.clear()`.
+</Note>
+
+## Close all toasts
+
+Dismiss all active toasts at once.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  closeAll() {
+    this.toast.close(); // Close all toasts
+  }
+
+  closeSpecific() {
+    this.toast.close('toast-id'); // Close specific toast by ID
+  }
+}
+```

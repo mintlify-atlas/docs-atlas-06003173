@@ -1,0 +1,351 @@
+---
+title: Injection tokens
+description: Angular injection tokens for advanced Hot Toast configuration
+---
+
+Hot Toast provides injection tokens for advanced configuration scenarios that require framework-level customization.
+
+## Available tokens
+
+### HOT_TOAST_CONTAINER_TOKEN
+
+Specifies a custom container element for rendering toasts.
+
+```typescript
+const HOT_TOAST_CONTAINER_TOKEN = new InjectionToken<string>('HOT_TOAST_CONTAINER_TOKEN')
+```
+
+**Type:** `InjectionToken<string>`
+
+**Value:** CSS selector string
+
+**Description:** By default, toasts are appended to `document.body`. Use this token to specify a custom container element using a CSS selector.
+
+**Example:**
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { HOT_TOAST_CONTAINER_TOKEN, provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig(),
+    {
+      provide: HOT_TOAST_CONTAINER_TOKEN,
+      useValue: '#toast-container',
+    },
+  ],
+};
+```
+
+**HTML:**
+
+```html
+<!-- In your index.html or app component template -->
+<div id="toast-container"></div>
+```
+
+**With multiple containers:**
+
+```typescript
+// In a feature module or component providers
+providers: [
+  {
+    provide: HOT_TOAST_CONTAINER_TOKEN,
+    useValue: '.notifications-panel',
+  },
+]
+```
+
+<Warning>
+  If the specified container element is not found, Hot Toast will fall back to `document.body` and log a warning to the console.
+</Warning>
+
+---
+
+### HOT_TOAST_USE_POPOVER_TOKEN
+
+Configures whether toasts should be rendered as native HTML popover elements.
+
+```typescript
+const HOT_TOAST_USE_POPOVER_TOKEN = new InjectionToken<boolean>('HOT_TOAST_USE_POPOVER_TOKEN')
+```
+
+**Type:** `InjectionToken<boolean>`
+
+**Value:** `true` to enable popover rendering, `false` to disable
+
+**Since:** v6.0.0
+
+**Description:** When enabled, toasts use the native [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) for rendering. This provides better accessibility and performance in browsers that support it.
+
+**Example:**
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { HOT_TOAST_USE_POPOVER_TOKEN, provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig(),
+    {
+      provide: HOT_TOAST_USE_POPOVER_TOKEN,
+      useValue: true, // Enable popover rendering
+    },
+  ],
+};
+```
+
+**Disable popover:**
+
+```typescript
+providers: [
+  provideHotToastConfig(),
+  {
+    provide: HOT_TOAST_USE_POPOVER_TOKEN,
+    useValue: false, // Force traditional rendering
+  },
+]
+```
+
+<Note>
+  The Popover API is automatically detected. If the browser doesn't support it, Hot Toast will fall back to traditional rendering regardless of this setting.
+</Note>
+
+## Usage patterns
+
+### Standalone application
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { 
+  provideHotToastConfig,
+  HOT_TOAST_CONTAINER_TOKEN,
+  HOT_TOAST_USE_POPOVER_TOKEN 
+} from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      position: 'top-right',
+    }),
+    {
+      provide: HOT_TOAST_CONTAINER_TOKEN,
+      useValue: '#notifications',
+    },
+    {
+      provide: HOT_TOAST_USE_POPOVER_TOKEN,
+      useValue: true,
+    },
+  ],
+};
+```
+
+### With bootstrapApplication
+
+```typescript
+import { bootstrapApplication } from '@angular/platform-browser';
+import { 
+  provideHotToastConfig,
+  HOT_TOAST_CONTAINER_TOKEN 
+} from '@ngxpert/hot-toast';
+import { AppComponent } from './app/app.component';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig(),
+    {
+      provide: HOT_TOAST_CONTAINER_TOKEN,
+      useValue: '.toast-wrapper',
+    },
+  ],
+}).catch((err) => console.error(err));
+```
+
+### Module-based application
+
+```typescript
+import { NgModule } from '@angular/core';
+import { BrowserModule } from '@angular/platform-browser';
+import { 
+  provideHotToastConfig,
+  HOT_TOAST_CONTAINER_TOKEN,
+  HOT_TOAST_USE_POPOVER_TOKEN 
+} from '@ngxpert/hot-toast';
+import { AppComponent } from './app.component';
+
+@NgModule({
+  declarations: [AppComponent],
+  imports: [BrowserModule],
+  providers: [
+    provideHotToastConfig(),
+    {
+      provide: HOT_TOAST_CONTAINER_TOKEN,
+      useValue: '#app-toasts',
+    },
+    {
+      provide: HOT_TOAST_USE_POPOVER_TOKEN,
+      useValue: false,
+    },
+  ],
+  bootstrap: [AppComponent],
+})
+export class AppModule {}
+```
+
+## Common use cases
+
+### Portal-based notifications
+
+Render toasts in a specific portal area:
+
+```typescript
+// app.config.ts
+providers: [
+  provideHotToastConfig({
+    position: 'top-right',
+  }),
+  {
+    provide: HOT_TOAST_CONTAINER_TOKEN,
+    useValue: '#notification-portal',
+  },
+]
+```
+
+```html
+<!-- app.component.html -->
+<div class="app-layout">
+  <header>...</header>
+  <main>...</main>
+  <aside id="notification-portal"></aside>
+</div>
+```
+
+### Disable popover for older browsers
+
+```typescript
+// Disable popover API for compatibility
+providers: [
+  provideHotToastConfig(),
+  {
+    provide: HOT_TOAST_USE_POPOVER_TOKEN,
+    useValue: false,
+  },
+]
+```
+
+### Feature-specific container
+
+```typescript
+// In a feature component
+@Component({
+  selector: 'app-dashboard',
+  template: `
+    <div class="dashboard">
+      <div class="dashboard-notifications"></div>
+      <div class="dashboard-content">...</div>
+    </div>
+  `,
+  providers: [
+    {
+      provide: HOT_TOAST_CONTAINER_TOKEN,
+      useValue: '.dashboard-notifications',
+    },
+  ],
+})
+export class DashboardComponent {}
+```
+
+## Browser compatibility
+
+### Popover API support
+
+The Popover API is supported in:
+- Chrome 114+
+- Edge 114+
+- Safari 17+
+- Firefox (behind feature flag)
+
+Hot Toast automatically detects browser support and falls back gracefully.
+
+## Default behavior
+
+### Without tokens
+
+If no tokens are provided:
+
+```typescript
+// Default behavior
+providers: [
+  provideHotToastConfig(),
+  // No tokens = uses defaults
+]
+```
+
+**Defaults:**
+- Container: `document.body`
+- Use popover: `true` (if browser supports it)
+
+### Token precedence
+
+Token values override `ToastConfig` values:
+
+```typescript
+providers: [
+  provideHotToastConfig({
+    usePopover: true, // From ToastConfig
+  }),
+  {
+    provide: HOT_TOAST_USE_POPOVER_TOKEN,
+    useValue: false, // Token takes precedence
+  },
+]
+// Result: usePopover = false
+```
+
+## Best practices
+
+1. **Container selection** - Use a stable, always-present element as the container
+2. **CSS specificity** - Ensure your container selector is specific enough to avoid conflicts
+3. **Popover detection** - Let Hot Toast auto-detect popover support unless you have a specific reason to disable it
+4. **Scoped containers** - Use component-level providers for feature-specific toast containers
+5. **Error handling** - Always have a fallback container in your layout
+
+## Troubleshooting
+
+### Container not found
+
+```typescript
+// ❌ Bad - container might not exist yet
+providers: [
+  {
+    provide: HOT_TOAST_CONTAINER_TOKEN,
+    useValue: '#lazy-loaded-element',
+  },
+]
+
+// ✅ Good - stable element
+providers: [
+  {
+    provide: HOT_TOAST_CONTAINER_TOKEN,
+    useValue: '#app-root',
+  },
+]
+```
+
+### Popover not working
+
+```typescript
+// Check browser support first
+if ('showPopover' in document.body) {
+  // Popover is supported
+} else {
+  // Falls back to traditional rendering
+}
+```
+
+## See also
+
+- [provideHotToastConfig](/api/providers) - Main provider function
+- [ToastConfig](/api/toast-config) - Configuration options
+- [Getting started](/introduction) - Initial setup

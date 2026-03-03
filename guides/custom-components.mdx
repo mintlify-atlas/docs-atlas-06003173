@@ -1,0 +1,624 @@
+---
+title: Custom components and templates
+description: Learn how to use custom Angular components and templates in your toasts
+---
+
+Hot Toast allows you to use custom Angular components and templates for complete control over toast content and behavior.
+
+## Using templates
+
+Angular templates give you flexibility while keeping the code in the same component.
+
+### Basic template usage
+
+```typescript
+import { Component, ViewChild, TemplateRef } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-root',
+  template: `
+    <button (click)="showTemplateToast()">Show Template Toast</button>
+    
+    <ng-template #customTemplate>
+      <div class="custom-toast-content">
+        <strong>Custom Template</strong>
+        <p>This is a custom template toast!</p>
+      </div>
+    </ng-template>
+  `,
+})
+export class AppComponent {
+  @ViewChild('customTemplate') customTemplate: TemplateRef<any>;
+  
+  constructor(private toast: HotToastService) {}
+  
+  showTemplateToast() {
+    this.toast.show(this.customTemplate);
+  }
+}
+```
+
+### Template with context data
+
+Pass data to your template using the `data` option:
+
+```typescript
+import { Component, TemplateRef } from '@angular/core';
+import { HotToastService, HotToastRef } from '@ngxpert/hot-toast';
+
+@Component({
+  template: `
+    <ng-template #userTemplate let-toast>
+      <div class="user-notification">
+        <img [src]="toast.data.avatar" alt="User avatar" />
+        <div>
+          <strong>{{ toast.data.username }}</strong>
+          <p>{{ toast.data.message }}</p>
+        </div>
+        <button (click)="toast.close()">Dismiss</button>
+      </div>
+    </ng-template>
+  `,
+})
+export class NotificationComponent {
+  @ViewChild('userTemplate') userTemplate: TemplateRef<any>;
+  
+  constructor(private toast: HotToastService) {}
+  
+  showUserNotification() {
+    this.toast.show(this.userTemplate, {
+      data: {
+        username: 'John Doe',
+        avatar: '/avatars/john.png',
+        message: 'sent you a message',
+      },
+    });
+  }
+}
+```
+
+The template receives the toast ref as context with `let-toast`.
+
+### Interactive template
+
+```typescript
+@Component({
+  template: `
+    <ng-template #actionTemplate let-toast>
+      <div class="action-toast">
+        <p>{{ toast.data.message }}</p>
+        <div class="actions">
+          <button (click)="handleAccept(toast)">Accept</button>
+          <button (click)="handleDecline(toast)">Decline</button>
+        </div>
+      </div>
+    </ng-template>
+  `,
+})
+export class ActionToastComponent {
+  @ViewChild('actionTemplate') actionTemplate: TemplateRef<any>;
+  
+  constructor(private toast: HotToastService) {}
+  
+  showActionToast() {
+    this.toast.show(this.actionTemplate, {
+      autoClose: false,
+      dismissible: true,
+      data: {
+        message: 'Do you want to enable notifications?',
+      },
+    });
+  }
+  
+  handleAccept(toast: HotToastRef) {
+    console.log('Accepted');
+    toast.close({ dismissedByAction: true });
+  }
+  
+  handleDecline(toast: HotToastRef) {
+    console.log('Declined');
+    toast.close({ dismissedByAction: true });
+  }
+}
+```
+
+## Using components
+
+For more complex toasts, create standalone components.
+
+### Basic component toast
+
+```typescript
+// custom-toast.component.ts
+import { Component } from '@angular/core';
+import { HotToastRef } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-custom-toast',
+  template: `
+    <div class="custom-toast">
+      <h3>Custom Component Toast</h3>
+      <p>This is a reusable component!</p>
+      <button (click)="close()">Close</button>
+    </div>
+  `,
+  styles: [`
+    .custom-toast {
+      padding: 16px;
+    }
+    button {
+      margin-top: 8px;
+      padding: 8px 16px;
+      background: #0066FF;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  `],
+})
+export class CustomToastComponent {
+  constructor(public toastRef: HotToastRef) {}
+  
+  close() {
+    this.toastRef.close({ dismissedByAction: true });
+  }
+}
+```
+
+Show the component toast:
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+import { CustomToastComponent } from './custom-toast.component';
+
+@Component({})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+  
+  showComponentToast() {
+    this.toast.show(CustomToastComponent);
+  }
+}
+```
+
+### Component with typed data
+
+Use TypeScript generics for type-safe data:
+
+```typescript
+// user-notification.component.ts
+import { Component } from '@angular/core';
+import { HotToastRef } from '@ngxpert/hot-toast';
+
+interface UserNotificationData {
+  username: string;
+  avatar: string;
+  action: string;
+  timestamp: Date;
+}
+
+@Component({
+  selector: 'app-user-notification',
+  template: `
+    <div class="user-notification">
+      <img [src]="data.avatar" [alt]="data.username" />
+      <div class="content">
+        <strong>{{ data.username }}</strong>
+        <p>{{ data.action }}</p>
+        <small>{{ formatTime(data.timestamp) }}</small>
+      </div>
+      <button (click)="viewProfile()" aria-label="View profile">
+        View
+      </button>
+    </div>
+  `,
+  styles: [`
+    .user-notification {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+  `],
+})
+export class UserNotificationComponent {
+  constructor(public toastRef: HotToastRef<UserNotificationData>) {}
+  
+  get data() {
+    return this.toastRef.data;
+  }
+  
+  formatTime(date: Date): string {
+    const seconds = Math.floor((new Date().getTime() - date.getTime()) / 1000);
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    return `${Math.floor(seconds / 3600)}h ago`;
+  }
+  
+  viewProfile() {
+    console.log('Viewing profile:', this.data.username);
+    this.toastRef.close({ dismissedByAction: true });
+  }
+}
+```
+
+Show with typed data:
+
+```typescript
+import { UserNotificationComponent } from './user-notification.component';
+
+this.toast.show<UserNotificationData>(UserNotificationComponent, {
+  autoClose: false,
+  data: {
+    username: 'Alice Smith',
+    avatar: '/avatars/alice.png',
+    action: 'liked your post',
+    timestamp: new Date(),
+  },
+});
+```
+
+## Dependency injection in components
+
+Inject services into your toast components:
+
+```typescript
+// toast-with-service.component.ts
+import { Component } from '@angular/core';
+import { HotToastRef } from '@ngxpert/hot-toast';
+import { Router } from '@angular/router';
+import { MyDataService } from './my-data.service';
+
+@Component({
+  template: `
+    <div class="notification">
+      <p>{{ message }}</p>
+      <button (click)="navigate()">View Details</button>
+    </div>
+  `,
+})
+export class ToastWithServiceComponent {
+  message = 'New data available';
+  
+  constructor(
+    public toastRef: HotToastRef,
+    private router: Router,
+    private dataService: MyDataService
+  ) {}
+  
+  navigate() {
+    this.router.navigate(['/details']);
+    this.toastRef.close();
+  }
+}
+```
+
+### Custom injector
+
+Provide custom dependencies to toast components:
+
+```typescript
+import { Injector } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { MyCustomService } from './my-custom.service';
+
+@Component({})
+export class AppComponent {
+  constructor(
+    private toast: HotToastService,
+    private injector: Injector
+  ) {}
+  
+  showToastWithCustomInjector() {
+    const customService = new MyCustomService();
+    
+    const customInjector = Injector.create({
+      providers: [
+        { provide: MyCustomService, useValue: customService },
+      ],
+      parent: this.injector,
+    });
+    
+    this.toast.show(MyToastComponent, {
+      injector: customInjector,
+    });
+  }
+}
+```
+
+From the source (hot-toast.model.ts:206-212), the injector is used to provide dependencies to component toasts.
+
+## Working with toast reference
+
+The `HotToastRef` provides methods to control the toast:
+
+```typescript
+import { Component } from '@angular/core';
+import { HotToastRef } from '@ngxpert/hot-toast';
+
+@Component({
+  template: `
+    <div class="dynamic-toast">
+      <p>{{ message }}</p>
+      <button (click)="updateMessage()">Update</button>
+      <button (click)="changeType()">Change Type</button>
+      <button (click)="close()">Close</button>
+    </div>
+  `,
+})
+export class DynamicToastComponent {
+  message = 'Initial message';
+  
+  constructor(public toastRef: HotToastRef) {}
+  
+  updateMessage() {
+    this.message = 'Updated message!';
+    this.toastRef.updateMessage(this.message);
+  }
+  
+  changeType() {
+    this.toastRef.updateToast({
+      type: 'success',
+      iconTheme: {
+        primary: '#10B981',
+      },
+    });
+  }
+  
+  close() {
+    this.toastRef.close({ dismissedByAction: true });
+  }
+}
+```
+
+## Observable integration
+
+Create toasts that respond to observables:
+
+```typescript
+import { Component, OnInit } from '@angular/core';
+import { HotToastRef } from '@ngxpert/hot-toast';
+import { interval, takeUntil } from 'rxjs';
+
+interface CountdownData {
+  duration: number;
+}
+
+@Component({
+  template: `
+    <div class="countdown-toast">
+      <p>Session expires in: {{ timeLeft }}s</p>
+      <button (click)="extend()">Extend Session</button>
+    </div>
+  `,
+})
+export class CountdownToastComponent implements OnInit {
+  timeLeft: number;
+  
+  constructor(public toastRef: HotToastRef<CountdownData>) {
+    this.timeLeft = toastRef.data.duration;
+  }
+  
+  ngOnInit() {
+    interval(1000)
+      .pipe(takeUntil(this.toastRef.afterClosed))
+      .subscribe(() => {
+        this.timeLeft--;
+        if (this.timeLeft <= 0) {
+          this.toastRef.close();
+        }
+      });
+  }
+  
+  extend() {
+    this.timeLeft = this.toastRef.data.duration;
+  }
+}
+```
+
+Show the countdown toast:
+
+```typescript
+this.toast.show<CountdownData>(CountdownToastComponent, {
+  autoClose: false,
+  data: { duration: 30 },
+});
+```
+
+## Complex example: File upload progress
+
+```typescript
+// upload-progress.component.ts
+import { Component, OnInit } from '@angular/core';
+import { HotToastRef } from '@ngxpert/hot-toast';
+
+interface UploadData {
+  filename: string;
+  upload$: Observable<number>; // Progress observable
+}
+
+@Component({
+  selector: 'app-upload-progress',
+  template: `
+    <div class="upload-toast">
+      <div class="header">
+        <span class="icon">📤</span>
+        <strong>{{ data.filename }}</strong>
+      </div>
+      
+      <div class="progress-bar">
+        <div 
+          class="progress-fill" 
+          [style.width.%]="progress"
+        ></div>
+      </div>
+      
+      <div class="footer">
+        <span>{{ progress }}% complete</span>
+        @if (progress < 100) {
+          <button (click)="cancel()">Cancel</button>
+        }
+      </div>
+    </div>
+  `,
+  styles: [`
+    .upload-toast {
+      min-width: 300px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 4px;
+      background: #E5E7EB;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #0066FF;
+      transition: width 0.3s ease;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+  `],
+})
+export class UploadProgressComponent implements OnInit {
+  progress = 0;
+  
+  constructor(public toastRef: HotToastRef<UploadData>) {}
+  
+  get data() {
+    return this.toastRef.data;
+  }
+  
+  ngOnInit() {
+    this.data.upload$
+      .pipe(takeUntil(this.toastRef.afterClosed))
+      .subscribe({
+        next: (progress) => {
+          this.progress = progress;
+          if (progress >= 100) {
+            this.toastRef.updateToast({ type: 'success' });
+            this.toastRef.updateMessage(`${this.data.filename} uploaded!`);
+            setTimeout(() => this.toastRef.close(), 2000);
+          }
+        },
+        error: () => {
+          this.toastRef.updateToast({ type: 'error' });
+          this.toastRef.updateMessage(`${this.data.filename} failed`);
+        },
+      });
+  }
+  
+  cancel() {
+    this.toastRef.close({ dismissedByAction: true });
+  }
+}
+```
+
+Usage:
+
+```typescript
+import { interval, map, take } from 'rxjs';
+
+uploadFile(file: File) {
+  // Simulate upload progress
+  const upload$ = interval(100).pipe(
+    take(100),
+    map(i => (i + 1))
+  );
+  
+  this.toast.show<UploadData>(UploadProgressComponent, {
+    autoClose: false,
+    data: {
+      filename: file.name,
+      upload$,
+    },
+  });
+}
+```
+
+## Best practices
+
+<Accordion title="Keep components focused">
+  Toast components should be simple and focused on displaying information and basic interactions.
+  
+  ```typescript
+  // Good - Simple, focused component
+  @Component({
+    template: `
+      <div>
+        <p>{{ message }}</p>
+        <button (click)="toastRef.close()">OK</button>
+      </div>
+    `
+  })
+  export class SimpleToast {}
+  
+  // Avoid - Complex business logic in toast
+  @Component({
+    template: `<!-- Complex form with validation -->`
+  })
+  export class ComplexFormToast {} // Better as a modal
+  ```
+</Accordion>
+
+<Accordion title="Handle cleanup properly">
+  Use observables with proper cleanup to avoid memory leaks:
+  
+  ```typescript
+  ngOnInit() {
+    this.subscription = this.dataService.data$
+      .pipe(takeUntil(this.toastRef.afterClosed))
+      .subscribe(...);
+  }
+  ```
+</Accordion>
+
+<Accordion title="Provide accessibility attributes">
+  Ensure custom components are accessible:
+  
+  ```typescript
+  @Component({
+    template: `
+      <div role="status" aria-live="polite">
+        <button aria-label="Close notification" (click)="close()">
+          ×
+        </button>
+      </div>
+    `
+  })
+  ```
+</Accordion>
+
+<Accordion title="Use type safety">
+  Define interfaces for your data:
+  
+  ```typescript
+  interface ToastData {
+    title: string;
+    items: string[];
+  }
+  
+  constructor(public toastRef: HotToastRef<ToastData>) {}
+  ```
+</Accordion>
+
+<Tip>
+For complex interactions or forms, consider using a modal dialog instead of a toast. Toasts are best for notifications and simple actions.
+</Tip>

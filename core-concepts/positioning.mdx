@@ -1,0 +1,227 @@
+---
+title: Positioning
+description: Control where toasts appear on the screen with flexible positioning options
+---
+
+Hot Toast provides six positioning options that allow you to display toasts in any corner or center of the screen. Positions can be set globally or per-toast.
+
+## Available positions
+
+Toasts can be positioned in six locations:
+
+<Tabs>
+  <Tab title="Top positions">
+    - `top-left` - Top left corner
+    - `top-center` - Top center (default)
+    - `top-right` - Top right corner
+  </Tab>
+  <Tab title="Bottom positions">
+    - `bottom-left` - Bottom left corner
+    - `bottom-center` - Bottom center
+    - `bottom-right` - Bottom right corner
+  </Tab>
+</Tabs>
+
+### Type definition
+
+```typescript
+type ToastPosition = 
+  | 'top-left' 
+  | 'top-center' 
+  | 'top-right' 
+  | 'bottom-left' 
+  | 'bottom-center' 
+  | 'bottom-right';
+
+position?: ToastPosition;
+```
+
+**Default:** `'top-center'`
+
+## Per-toast positioning
+
+Set the position when creating a toast:
+
+```typescript
+this.toast.success('Top right notification', {
+  position: 'top-right'
+});
+
+this.toast.info('Bottom center info', {
+  position: 'bottom-center'
+});
+```
+
+## Global positioning
+
+Configure a default position for all toasts:
+
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      position: 'bottom-right',
+    }),
+  ],
+};
+```
+
+<Note>
+  Per-toast positioning always overrides the global configuration.
+</Note>
+
+## Position-based animations
+
+Hot Toast automatically adjusts animations based on the position:
+
+### Top positions
+
+Toasts slide in from above with a negative Y translation:
+
+```typescript
+// Animation for top positions
+const enterAnimation = `hotToastEnterAnimationNegative ${ENTER_ANIMATION_DURATION}ms`;
+const exitAnimation = `hotToastExitAnimationNegative ${EXIT_ANIMATION_DURATION}ms`;
+```
+
+### Bottom positions
+
+Toasts slide in from below with a positive Y translation:
+
+```typescript
+// Animation for bottom positions  
+const enterAnimation = `hotToastEnterAnimationPositive ${ENTER_ANIMATION_DURATION}ms`;
+const exitAnimation = `hotToastExitAnimationPositive ${EXIT_ANIMATION_DURATION}ms`;
+```
+
+<Tip>
+  The animation direction is automatically determined by checking if `position.includes('top')`.
+</Tip>
+
+## Positioning with themes
+
+Certain combinations work especially well together:
+
+### Toast theme
+
+The default light theme works best at the top:
+
+```typescript
+this.toast.show('Default toast', {
+  theme: 'toast',
+  position: 'top-center' // Recommended
+});
+```
+
+### Snackbar theme
+
+The dark snackbar theme is designed for bottom positioning:
+
+```typescript
+this.toast.show('Snackbar', {
+  theme: 'snackbar',
+  position: 'bottom-center' // Recommended
+});
+```
+
+## Position with reverse order
+
+Control the stacking direction relative to the position:
+
+```typescript
+provideHotToastConfig({
+  position: 'top-center',
+  reverseOrder: false, // New toasts appear below
+})
+
+// or
+
+provideHotToastConfig({
+  position: 'bottom-center',
+  reverseOrder: true, // New toasts appear above
+})
+```
+
+### Type definition
+
+```typescript
+reverseOrder?: boolean;
+```
+
+**Default:** `false`
+
+<Note>
+  The `reverseOrder` option is configured globally via `ToastConfig`. See the [Installation guide](/installation) for global configuration.
+</Note>
+
+## Container positioning
+
+The toast position is implemented using CSS absolute positioning:
+
+```typescript
+get containerPositionStyle() {
+  const verticalStyle = this.top 
+    ? { top: 0 } 
+    : { bottom: 0 };
+    
+  const horizontalStyle = this.toast.position.includes('left')
+    ? { left: 0 }
+    : this.toast.position.includes('right')
+      ? { right: 0 }
+      : { left: 0, right: 0, justifyContent: 'center' };
+      
+  return {
+    transform,
+    ...verticalStyle,
+    ...horizontalStyle,
+  };
+}
+```
+
+## Example: Multi-position toasts
+
+Display toasts in different positions based on their type:
+
+```typescript
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showNotifications() {
+    // Errors at top right for visibility
+    this.toast.error('Something went wrong', {
+      position: 'top-right',
+      duration: 5000,
+    });
+
+    // Success at top center
+    this.toast.success('Saved successfully', {
+      position: 'top-center',
+    });
+
+    // Info at bottom for less intrusion
+    this.toast.info('New update available', {
+      position: 'bottom-right',
+      theme: 'snackbar',
+    });
+  }
+}
+```
+
+## Accessibility considerations
+
+<Warning>
+  Avoid positioning toasts over critical UI elements or interactive controls. Top and bottom center positions generally provide the best accessibility.
+</Warning>
+
+The toast position affects the visual presentation but doesn't change the ARIA live region behavior:
+
+```typescript
+toast: Toast<DataType> = {
+  role: 'status',        // or 'alert' for errors
+  ariaLive: 'polite',    // or 'assertive' for urgent messages
+  position: 'top-center',
+  // ...
+};
+```

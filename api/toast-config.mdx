@@ -1,0 +1,467 @@
+---
+title: ToastConfig
+description: Global configuration class for toast notifications
+---
+
+`ToastConfig` is a class used to configure default options for all toasts in your application.
+
+## Type signature
+
+```typescript
+class ToastConfig implements DefaultToastOptions
+```
+
+## Properties
+
+### reverseOrder
+
+Sets the reverse order for toast stacking.
+
+```typescript
+reverseOrder: boolean = false
+```
+
+**Default:** `false`
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  reverseOrder: true, // Newest toasts appear at the bottom
+});
+```
+
+---
+
+### visibleToasts
+
+Sets the maximum number of toasts visible at once. Set to `0` for no limit.
+
+```typescript
+visibleToasts: number = 5
+```
+
+**Default:** `5`
+
+**Since:** v6.1.0
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  visibleToasts: 3, // Only show 3 toasts at a time
+});
+```
+
+---
+
+### stacking
+
+Sets the type of stacking for toasts.
+
+```typescript
+stacking: ToastStacking = 'vertical'
+```
+
+**Type:** `'vertical' | 'depth'`
+
+**Default:** `'vertical'`
+
+**Since:** v6.1.0
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  stacking: 'depth', // Toasts stack with depth effect
+});
+```
+
+---
+
+### ariaLive
+
+Sets the `aria-live` attribute value for the toast region.
+
+```typescript
+ariaLive: ToastAriaLive = 'polite'
+```
+
+**Type:** `'assertive' | 'off' | 'polite'`
+
+**Default:** `'polite'`
+
+---
+
+### role
+
+Sets the ARIA role for the toast.
+
+```typescript
+role: ToastRole = 'status'
+```
+
+**Type:** `'status' | 'alert'`
+
+**Default:** `'status'`
+
+---
+
+### position
+
+Sets the default position for toasts on the screen.
+
+```typescript
+position: ToastPosition = 'top-center'
+```
+
+**Type:** `'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'`
+
+**Default:** `'top-center'`
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  position: 'bottom-right',
+});
+```
+
+---
+
+### className
+
+Extra CSS classes to add to all toast containers.
+
+```typescript
+className: string
+```
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  className: 'my-custom-toast',
+});
+```
+
+---
+
+### closeStyle
+
+Extra styles to apply to the close button.
+
+```typescript
+closeStyle: Record<string, string>
+```
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  closeStyle: {
+    color: '#ff0000',
+    fontSize: '20px',
+  },
+});
+```
+
+---
+
+### dismissible
+
+Whether to show a close button on toasts.
+
+```typescript
+dismissible: boolean
+```
+
+**Default:** `false`
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  dismissible: true, // All toasts will have a close button
+});
+```
+
+---
+
+### autoClose
+
+Whether toasts should automatically close after the duration.
+
+```typescript
+autoClose: boolean = true
+```
+
+**Default:** `true`
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  autoClose: false, // Toasts stay open until manually closed
+});
+```
+
+---
+
+### duration
+
+Default duration in milliseconds before a toast auto-closes.
+
+```typescript
+duration: number
+```
+
+**Default values:**
+- `blank`: 4000ms
+- `success`: 4000ms
+- `error`: 4000ms
+- `warning`: 4000ms
+- `info`: 4000ms
+- `loading`: 30000ms
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  duration: 5000, // All toasts last 5 seconds
+});
+```
+
+---
+
+### icon
+
+Default icon to display in toasts.
+
+```typescript
+icon: Content
+```
+
+**Type:** Can be a string, TemplateRef, or Component
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  icon: '👋',
+});
+```
+
+---
+
+### iconTheme
+
+Customize the colors of the default icons.
+
+```typescript
+iconTheme: IconTheme
+```
+
+**Type:**
+```typescript
+type IconTheme = {
+  primary: string;
+  secondary?: string;
+}
+```
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  iconTheme: {
+    primary: '#007bff',
+    secondary: '#6c757d',
+  },
+});
+```
+
+---
+
+### style
+
+Extra styles to apply to all toast containers.
+
+```typescript
+style: Record<string, string>
+```
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  style: {
+    border: '2px solid #000',
+    padding: '16px',
+    borderRadius: '8px',
+  },
+});
+```
+
+---
+
+### theme
+
+Visual appearance theme for toasts.
+
+```typescript
+theme: ToastTheme = 'toast'
+```
+
+**Type:** `'toast' | 'snackbar'`
+
+**Default:** `'toast'`
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  theme: 'snackbar',
+});
+```
+
+---
+
+### attributes
+
+Extra HTML attributes to add to toast containers.
+
+```typescript
+attributes: Record<string, string> = {}
+```
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  attributes: {
+    'data-test': 'toast-notification',
+  },
+});
+```
+
+---
+
+### usePopover
+
+Whether the toast should be rendered as a native popover element.
+
+```typescript
+usePopover?: boolean
+```
+
+**Default:** Browser-dependent (uses Popover API if available)
+
+**Since:** v6.0.0
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  usePopover: false, // Disable popover rendering
+});
+```
+
+---
+
+## Toast type specific options
+
+You can configure default options for each toast type:
+
+### info
+
+```typescript
+info: ToastOptions<unknown> & { content?: Content } = { content: '' }
+```
+
+### success
+
+```typescript
+success: ToastOptions<unknown> & { content?: Content } = { content: '' }
+```
+
+### error
+
+```typescript
+error: ToastOptions<unknown> & { content?: Content } = { content: '' }
+```
+
+### loading
+
+```typescript
+loading: ToastOptions<unknown> & { content?: Content } = { content: '' }
+```
+
+### blank
+
+```typescript
+blank: ToastOptions<unknown> & { content?: Content } = { content: '' }
+```
+
+### warning
+
+```typescript
+warning: ToastOptions<unknown> & { content?: Content } = { content: '' }
+```
+
+**Example:**
+
+```typescript
+provideHotToastConfig({
+  success: {
+    duration: 3000,
+    icon: '✅',
+    className: 'success-toast',
+  },
+  error: {
+    duration: 5000,
+    icon: '❌',
+    className: 'error-toast',
+  },
+});
+```
+
+## Complete example
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      reverseOrder: false,
+      visibleToasts: 5,
+      stacking: 'vertical',
+      position: 'top-right',
+      dismissible: true,
+      autoClose: true,
+      theme: 'toast',
+      style: {
+        borderRadius: '8px',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+      },
+      success: {
+        duration: 3000,
+        iconTheme: {
+          primary: '#10b981',
+        },
+      },
+      error: {
+        duration: 5000,
+        iconTheme: {
+          primary: '#ef4444',
+        },
+      },
+      loading: {
+        duration: 30000,
+      },
+    }),
+  ],
+};
+```

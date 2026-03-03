@@ -1,0 +1,354 @@
+---
+title: Toast options
+description: Complete reference for all ToastOptions configuration properties
+---
+
+This guide provides detailed information about all available options when creating toasts.
+
+## Core options
+
+### id
+
+<ParamField path="id" type="string">
+  Unique identifier for the toast. Prevents multiple toasts with the same ID from being displayed simultaneously.
+</ParamField>
+
+```typescript
+this.toast.success('Saved!', {
+  id: 'save-toast',
+});
+
+// This won't create a duplicate toast
+this.toast.success('Saved again!', {
+  id: 'save-toast',
+});
+```
+
+### duration
+
+<ParamField path="duration" type="number" default="3000 (success/error/warning/blank), 4000 (info), 30000 (loading)">
+  Duration in milliseconds before the toast auto-closes. Can be disabled with `autoClose: false`.
+</ParamField>
+
+```typescript
+this.toast.success('Quick message', {
+  duration: 2000,
+});
+
+this.toast.error('Read this carefully', {
+  duration: 8000,
+});
+```
+
+Default durations from source (hot-toast.model.ts:137-140):
+- Blank, success, error, warning: 4000ms
+- Info: 4000ms
+- Loading: 30000ms
+
+### autoClose
+
+<ParamField path="autoClose" type="boolean" default="true">
+  Whether the toast should automatically close after the duration.
+</ParamField>
+
+```typescript
+this.toast.success('I stay until dismissed', {
+  autoClose: false,
+  dismissible: true,
+});
+```
+
+<Warning>
+When setting `autoClose: false`, make sure to also set `dismissible: true` so users can close the toast manually.
+</Warning>
+
+### dismissible
+
+<ParamField path="dismissible" type="boolean" default="false">
+  Shows a close button allowing users to manually dismiss the toast.
+</ParamField>
+
+```typescript
+this.toast.info('You can close me', {
+  dismissible: true,
+});
+```
+
+## Appearance options
+
+### position
+
+<ParamField path="position" type="ToastPosition" default="top-center">
+  The position where the toast appears on screen.
+</ParamField>
+
+```typescript
+type ToastPosition = 
+  | 'top-left' 
+  | 'top-center' 
+  | 'top-right' 
+  | 'bottom-left' 
+  | 'bottom-center' 
+  | 'bottom-right';
+
+this.toast.success('Bottom right!', {
+  position: 'bottom-right',
+});
+```
+
+### theme
+
+<ParamField path="theme" type="ToastTheme" default="toast">
+  Visual appearance style of the toast.
+</ParamField>
+
+```typescript
+type ToastTheme = 'toast' | 'snackbar';
+
+this.toast.success('Material design style', {
+  theme: 'snackbar',
+});
+```
+
+### icon
+
+<ParamField path="icon" type="Content">
+  Custom icon to display. Can be a string (emoji), Angular component, or template reference.
+</ParamField>
+
+```typescript
+// String/emoji
+this.toast.success('Done!', {
+  icon: '🎉',
+});
+
+// Component
+import { MyIconComponent } from './my-icon.component';
+
+this.toast.success('Done!', {
+  icon: MyIconComponent,
+});
+```
+
+### iconTheme
+
+<ParamField path="iconTheme" type="IconTheme">
+  Customizes the colors of the default icons.
+</ParamField>
+
+```typescript
+interface IconTheme {
+  primary: string;
+  secondary?: string;
+}
+
+this.toast.success('Custom colors', {
+  iconTheme: {
+    primary: '#0066FF',
+    secondary: '#E6F0FF',
+  },
+});
+```
+
+### style
+
+<ParamField path="style" type="Record<string, string>">
+  Custom CSS styles applied to the toast container.
+</ParamField>
+
+```typescript
+this.toast.success('Styled toast', {
+  style: {
+    border: '2px solid #0066FF',
+    padding: '20px',
+    borderRadius: '12px',
+    background: '#F0F7FF',
+  },
+});
+```
+
+### className
+
+<ParamField path="className" type="string">
+  CSS class names added to the toast container.
+</ParamField>
+
+```typescript
+this.toast.success('Classy toast', {
+  className: 'my-custom-toast important-message',
+});
+```
+
+### closeStyle
+
+<ParamField path="closeStyle" type="Record<string, string>">
+  Custom CSS styles for the close button.
+</ParamField>
+
+```typescript
+this.toast.success('Custom close button', {
+  dismissible: true,
+  closeStyle: {
+    background: '#FF0000',
+    color: '#FFFFFF',
+  },
+});
+```
+
+## Accessibility options
+
+### role
+
+<ParamField path="role" type="ToastRole" default="status">
+  ARIA role for the toast live region.
+</ParamField>
+
+```typescript
+type ToastRole = 'status' | 'alert';
+
+this.toast.error('Critical error!', {
+  role: 'alert',
+});
+```
+
+### ariaLive
+
+<ParamField path="ariaLive" type="ToastAriaLive" default="polite">
+  ARIA live region politeness setting.
+</ParamField>
+
+```typescript
+type ToastAriaLive = 'assertive' | 'off' | 'polite';
+
+this.toast.warning('Important update', {
+  ariaLive: 'assertive',
+});
+```
+
+<Tip>
+Use `ariaLive: 'assertive'` for critical messages that need immediate attention, and `'polite'` (default) for regular notifications.
+</Tip>
+
+### attributes
+
+<ParamField path="attributes" type="Record<string, string>" default="{}">
+  Custom HTML attributes added to the toast container.
+</ParamField>
+
+```typescript
+this.toast.success('Test toast', {
+  attributes: {
+    'data-testid': 'success-notification',
+    'aria-describedby': 'toast-description',
+  },
+});
+```
+
+## Data and injection
+
+### data
+
+<ParamField path="data" type="DataType">
+  Custom data passed to component or template toasts.
+</ParamField>
+
+```typescript
+interface UserData {
+  username: string;
+  avatar: string;
+}
+
+this.toast.show<UserData>(MyUserToastComponent, {
+  data: {
+    username: 'john_doe',
+    avatar: '/avatars/john.png',
+  },
+});
+```
+
+Access data in your component:
+
+```typescript
+import { HotToastRef } from '@ngxpert/hot-toast';
+
+@Component({})
+export class MyUserToastComponent {
+  constructor(public toastRef: HotToastRef<UserData>) {
+    console.log(this.toastRef.data.username); // 'john_doe'
+  }
+}
+```
+
+### injector
+
+<ParamField path="injector" type="Injector">
+  Custom injector for component toasts to provide additional dependencies.
+</ParamField>
+
+```typescript
+import { Injector } from '@angular/core';
+import { MyService } from './my-service';
+
+const customInjector = Injector.create({
+  providers: [
+    { provide: MyService, useValue: myServiceInstance },
+  ],
+  parent: this.injector,
+});
+
+this.toast.show(MyComponent, {
+  injector: customInjector,
+});
+```
+
+## Advanced options
+
+### persist
+
+<ParamField path="persist" type="ToastPersistConfig">
+  Configuration for persistent toasts across browser sessions.
+</ParamField>
+
+See the [Persistence guide](/guides/persistence) for detailed usage.
+
+### group
+
+<ParamField path="group" type="GroupConfig">
+  Configuration for grouping related toasts together.
+</ParamField>
+
+See the [Grouping guide](/guides/grouping) for detailed usage.
+
+## Global configuration
+
+All options marked as "Available in global config" can be set globally:
+
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig({
+      // Set defaults for all toasts
+      position: 'bottom-center',
+      dismissible: true,
+      autoClose: true,
+      duration: 5000,
+      
+      // Type-specific defaults
+      success: {
+        duration: 3000,
+        iconTheme: {
+          primary: '#10B981',
+        },
+      },
+      error: {
+        duration: 6000,
+        iconTheme: {
+          primary: '#EF4444',
+        },
+      },
+    }),
+  ],
+});
+```

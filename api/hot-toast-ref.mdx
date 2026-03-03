@@ -1,0 +1,340 @@
+---
+title: HotToastRef
+description: Reference to a displayed toast for controlling and observing its lifecycle
+---
+
+`HotToastRef` is a reference object returned when creating a toast. It provides methods and observables for controlling the toast and reacting to its lifecycle events.
+
+## Type signature
+
+```typescript
+class HotToastRef<DataType = DefaultDataType> implements HotToastRefProps<DataType>
+```
+
+## Properties
+
+### data
+
+Get or set custom data associated with the toast.
+
+```typescript
+data: DataType
+```
+
+**Example:**
+
+```typescript
+interface MyData {
+  userId: number;
+  action: string;
+}
+
+const toastRef = this.toast.success<MyData>('Success!', {
+  data: { userId: 123, action: 'login' },
+});
+
+// Get data
+console.log(toastRef.data.userId); // 123
+
+// Set data
+toastRef.data = { userId: 456, action: 'logout' };
+```
+
+---
+
+### afterClosed
+
+Observable that emits when the toast is closed.
+
+```typescript
+afterClosed: Observable<HotToastClose>
+```
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.success('Saved!');
+
+toastRef.afterClosed.subscribe((event) => {
+  console.log('Toast closed');
+  console.log('Dismissed by action:', event.dismissedByAction);
+  console.log('Toast ID:', event.id);
+});
+```
+
+---
+
+### afterGroupToggled
+
+Observable that emits when a toast group is expanded or collapsed.
+
+```typescript
+afterGroupToggled: Observable<HotToastGroupEvent>
+```
+
+**Example:**
+
+```typescript
+toastRef.afterGroupToggled.subscribe((event) => {
+  console.log('Group toggled:', event.event); // 'expand' | 'collapse'
+  console.log('By user action:', event.byAction);
+});
+```
+
+---
+
+### afterGroupRefsAttached
+
+Observable that emits when all group child toast refs have been attached.
+
+```typescript
+afterGroupRefsAttached: Observable<CreateHotToastRef<unknown>[]>
+```
+
+**Example:**
+
+```typescript
+toastRef.afterGroupRefsAttached.subscribe((refs) => {
+  console.log(`${refs.length} child toasts attached`);
+});
+```
+
+---
+
+### groupRefs
+
+Read-only array of child toast references in a group.
+
+```typescript
+readonly groupRefs: CreateHotToastRef<unknown>[]
+```
+
+**Since:** v1.1.0
+
+**Example:**
+
+```typescript
+console.log(`Group has ${toastRef.groupRefs.length} children`);
+```
+
+---
+
+### groupExpanded
+
+Whether the group panel is currently expanded.
+
+```typescript
+readonly groupExpanded: boolean
+```
+
+**Since:** v1.1.0
+
+---
+
+## Methods
+
+### close()
+
+Closes the toast and all its child toasts (if grouped).
+
+```typescript
+close(closeData?: { dismissedByAction: boolean }): void
+```
+
+<ParamField path="closeData" type="{ dismissedByAction: boolean }" optional>
+  Object indicating whether the toast was dismissed by a user action. Defaults to `{ dismissedByAction: false }`.
+</ParamField>
+
+<Note>
+  When closing from a template action (like a close button), pass `{ dismissedByAction: true }` to indicate user interaction.
+</Note>
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.loading('Processing...');
+
+// Close programmatically
+setTimeout(() => {
+  toastRef.close();
+}, 3000);
+
+// Close from user action in template
+toastRef.close({ dismissedByAction: true });
+```
+
+---
+
+### updateMessage()
+
+Updates the message content of the toast.
+
+```typescript
+updateMessage(message: Content): void
+```
+
+<ParamField path="message" type="Content">
+  New message content. Can be a string, TemplateRef, or Component.
+</ParamField>
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.loading('Step 1...');
+
+setTimeout(() => {
+  toastRef.updateMessage('Step 2...');
+}, 2000);
+
+setTimeout(() => {
+  toastRef.updateMessage('Complete!');
+}, 4000);
+```
+
+---
+
+### updateToast()
+
+Updates the toast's appearance and behavior options.
+
+```typescript
+updateToast(options: UpdateToastOptions<DataType>): void
+```
+
+<ParamField path="options" type="UpdateToastOptions<DataType>">
+  Options to update. Can include: `icon`, `duration`, `dismissible`, `className`, `style`, `iconTheme`, `type`, `theme`, `closeStyle`.
+</ParamField>
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.loading('Loading...');
+
+this.http.get('/api/data').subscribe({
+  next: () => {
+    toastRef.updateMessage('Success!');
+    toastRef.updateToast({
+      type: 'success',
+      duration: 3000,
+    });
+  },
+  error: () => {
+    toastRef.updateMessage('Failed!');
+    toastRef.updateToast({
+      type: 'error',
+      duration: 5000,
+    });
+  },
+});
+```
+
+---
+
+### getToast()
+
+Returns the complete toast object with all its properties.
+
+```typescript
+getToast(): Toast<DataType>
+```
+
+**Returns:** `Toast<DataType>` - The complete toast object
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.success('Hello');
+const toast = toastRef.getToast();
+
+console.log(toast.id);
+console.log(toast.type);
+console.log(toast.duration);
+console.log(toast.createdAt);
+```
+
+---
+
+### toggleGroup()
+
+Expands or collapses the toast group.
+
+```typescript
+toggleGroup(eventData?: { byAction: boolean }): void
+```
+
+<ParamField path="eventData" type="{ byAction: boolean }" optional>
+  Indicates whether the toggle was triggered by a user action. Defaults to `{ byAction: false }`.
+</ParamField>
+
+**Since:** v1.1.0
+
+**Example:**
+
+```typescript
+// Toggle programmatically
+toastRef.toggleGroup();
+
+// Toggle from user action
+toastRef.toggleGroup({ byAction: true });
+```
+
+---
+
+### show()
+
+Makes the toast visible.
+
+```typescript
+show(): void
+```
+
+**Example:**
+
+```typescript
+toastRef.show();
+```
+
+## Complete example
+
+```typescript
+import { Component, inject } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { HttpClient } from '@angular/common/http';
+
+interface UploadData {
+  fileName: string;
+  progress: number;
+}
+
+@Component({
+  selector: 'app-upload',
+  template: `<button (click)="upload()">Upload File</button>`,
+})
+export class UploadComponent {
+  private toast = inject(HotToastService);
+  private http = inject(HttpClient);
+
+  upload() {
+    const toastRef = this.toast.loading<UploadData>('Uploading...', {
+      data: { fileName: 'document.pdf', progress: 0 },
+    });
+
+    // Simulate upload progress
+    const interval = setInterval(() => {
+      toastRef.data.progress += 10;
+      toastRef.updateMessage(`Uploading ${toastRef.data.fileName} - ${toastRef.data.progress}%`);
+
+      if (toastRef.data.progress >= 100) {
+        clearInterval(interval);
+        toastRef.updateMessage('Upload complete!');
+        toastRef.updateToast({ type: 'success', duration: 3000 });
+      }
+    }, 500);
+
+    toastRef.afterClosed.subscribe(() => {
+      clearInterval(interval);
+      console.log('Upload toast closed');
+    });
+  }
+}
+```

@@ -1,0 +1,164 @@
+---
+title: Toast types
+description: Learn about the different toast types available in Hot Toast Angular
+---
+
+Hot Toast provides six distinct toast types, each designed for specific use cases. Every type comes with pre-configured styling and icons that follow common UI patterns.
+
+## Available types
+
+### Blank
+
+A neutral toast without any pre-configured styling or icon. Use this when you need complete control over the appearance.
+
+```typescript
+this.toast.show('This is a blank toast');
+```
+
+**Default duration:** 4000ms
+
+### Success
+
+Displays a success message with a checkmark icon. Opens an hot-toast with pre-configurations for success state.
+
+```typescript
+this.toast.success('Successfully toasted!');
+```
+
+**Default duration:** 4000ms
+
+<Tip>
+  Success toasts are perfect for confirming completed actions like form submissions or successful API calls.
+</Tip>
+
+### Error
+
+Shows an error message with an error icon. Opens an hot-toast with pre-configurations for error state.
+
+```typescript
+this.toast.error("This didn't work.");
+```
+
+**Default duration:** 4000ms
+
+### Loading
+
+Displays a loading spinner to indicate an in-progress operation.
+
+```typescript
+this.toast.loading('I am on the 🛣 way...');
+```
+
+**Default duration:** 30000ms (30 seconds)
+
+<Note>
+  Loading toasts have a longer default duration since they're typically meant to be manually dismissed or updated when the operation completes.
+</Note>
+
+### Warning
+
+Shows a warning message with a warning icon. Suitable for displaying cautionary information.
+
+```typescript
+this.toast.warning('Please be cautious!');
+```
+
+**Default duration:** 4000ms
+
+### Info
+
+Displays an informational message with an info icon.
+
+```typescript
+this.toast.info('I must be super-useful!');
+```
+
+**Default duration:** 4000ms  
+**Since:** 3.3.0
+
+## Type signatures
+
+All toast methods share the same signature:
+
+```typescript
+show<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>
+): CreateHotToastRef<DataType | unknown>
+
+error<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>
+): CreateHotToastRef<DataType | unknown>
+
+success<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>
+): CreateHotToastRef<DataType | unknown>
+
+loading<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>
+): CreateHotToastRef<DataType | unknown>
+
+warning<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>
+): CreateHotToastRef<DataType | unknown>
+
+info<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>
+): CreateHotToastRef<DataType | unknown>
+```
+
+## Default timeouts
+
+The default durations are defined in the library constants:
+
+```typescript
+export const HOT_TOAST_DEFAULT_TIMEOUTS: {
+  [key in ToastType]: number;
+} = {
+  blank: 4000,
+  error: 4000,
+  success: 4000,
+  loading: 30000,
+  warning: 4000,
+  info: 4000,
+};
+```
+
+## Customizing toast types
+
+You can override the default message and options for each toast type:
+
+```typescript
+this.toast.success('Operation completed', {
+  duration: 5000,
+  icon: '🎉',
+  style: {
+    border: '1px solid #713200',
+    padding: '16px',
+    color: '#713200',
+  },
+});
+```
+
+## Working with toast refs
+
+All toast methods return a `CreateHotToastRef` that allows you to programmatically control the toast:
+
+```typescript
+const ref = this.toast.loading('Processing...');
+
+// Update the toast when operation completes
+someAsyncOperation().then(() => {
+  ref.updateMessage('Done!');
+  ref.updateToast({ type: 'success' });
+});
+```
+
+<Note>
+  See the [Observable API](/core-concepts/observable-api) documentation for a better way to handle async operations.
+</Note>

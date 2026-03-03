@@ -1,0 +1,443 @@
+---
+title: "Migrating from @ngneat/hot-toast"
+description: "Complete guide for migrating from @ngneat/hot-toast to @ngxpert/hot-toast"
+---
+
+## Overview
+
+Hot Toast has moved from the `@ngneat` organization to the `@ngxpert` organization to continue active development and maintenance. This guide will help you migrate from `@ngneat/hot-toast` to `@ngxpert/hot-toast`.
+
+<Note>
+The migration is straightforward and primarily involves updating package names and import statements. The API remains largely the same.
+</Note>
+
+## When to migrate
+
+You should migrate from `@ngneat/hot-toast` to `@ngxpert/hot-toast` if:
+
+- You're using Angular 17 or newer
+- You want access to the latest features and bug fixes
+- You need support for modern Angular features (signals, zoneless, etc.)
+- You want active maintenance and community support
+
+<Warning>
+For Angular versions 16 and below, continue using `@ngneat/hot-toast`. The `@ngxpert` version only supports Angular 17+.
+</Warning>
+
+## Migration steps
+
+<Steps>
+  <Step title="Verify Angular version">
+    Ensure you're running Angular 17 or later:
+
+    ```bash
+    ng version
+    ```
+
+    If you're on an older version, upgrade Angular first using the [Angular Update Guide](https://update.angular.io/).
+  </Step>
+
+  <Step title="Uninstall @ngneat/hot-toast">
+    Remove the old package:
+
+    ```bash
+    npm uninstall @ngneat/hot-toast
+    ```
+  </Step>
+
+  <Step title="Install @ngxpert/hot-toast">
+    Install the new package with the appropriate version for your Angular version:
+
+    **Angular 21+:**
+    ```bash
+    ng add @ngxpert/hot-toast
+    ```
+
+    Or manually:
+    ```bash
+    npm install @ngneat/overview@7.0.0 @ngxpert/hot-toast@6
+    ```
+
+    **Angular 20:**
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@5
+    ```
+
+    **Angular 19:**
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@4
+    ```
+
+    **Angular 18:**
+    ```bash
+    npm install @ngneat/overview@6.1.1 @ngxpert/hot-toast@3
+    ```
+
+    **Angular 17:**
+    ```bash
+    npm install @ngneat/overview@6.0.0 @ngxpert/hot-toast@2
+    ```
+  </Step>
+
+  <Step title="Update imports">
+    Update all import statements throughout your codebase from `@ngneat/hot-toast` to `@ngxpert/hot-toast`.
+
+    **Before:**
+    ```typescript
+    import { HotToastService } from '@ngneat/hot-toast';
+    import { provideHotToastConfig } from '@ngneat/hot-toast';
+    ```
+
+    **After:**
+    ```typescript
+    import { HotToastService } from '@ngxpert/hot-toast';
+    import { provideHotToastConfig } from '@ngxpert/hot-toast';
+    ```
+
+    <Note>
+    Use your IDE's find and replace feature to update all occurrences quickly:
+    - Find: `@ngneat/hot-toast`
+    - Replace: `@ngxpert/hot-toast`
+    </Note>
+  </Step>
+
+  <Step title="Update style imports">
+    Update your style imports in your main stylesheet or `angular.json`.
+
+    **SCSS (styles.scss):**
+    ```scss
+    // Before
+    @use '@ngneat/hot-toast/src/styles/styles.scss';
+
+    // After
+    @use '@ngxpert/hot-toast/src/styles/styles.scss';
+    ```
+
+    **CSS (angular.json):**
+    ```json
+    {
+      "styles": [
+        "node_modules/@ngxpert/hot-toast/src/styles/styles.css"
+      ]
+    }
+    ```
+  </Step>
+
+  <Step title="Clear caches and reinstall">
+    Clear your build cache and reinstall dependencies:
+
+    ```bash
+    rm -rf node_modules package-lock.json .angular
+    npm install
+    ```
+  </Step>
+
+  <Step title="Test your application">
+    Build and test your application to ensure all toast notifications work correctly:
+
+    ```bash
+    ng build
+    ng serve
+    ```
+
+    Test all toast notification scenarios in your application.
+  </Step>
+</Steps>
+
+## API changes
+
+### No breaking API changes
+
+The good news is that `@ngxpert/hot-toast` maintains full API compatibility with `@ngneat/hot-toast` for Angular 17+. All methods, options, and configurations work exactly the same way.
+
+```typescript
+// All these APIs remain unchanged
+this.toast.show('Hello World!');
+this.toast.success('Success!');
+this.toast.error('Error!');
+this.toast.loading('Loading...');
+this.toast.warning('Warning!');
+this.toast.info('Info');
+
+// Observable API
+observable.pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: 'Saved!',
+    error: 'Failed to save'
+  })
+);
+```
+
+### Enhanced features in @ngxpert
+
+While maintaining backward compatibility, `@ngxpert/hot-toast` adds several enhancements:
+
+<AccordionGroup>
+  <Accordion title="Zoneless support (v6+)" icon="bolt">
+    Hot Toast v6 removes the `zone.js` dependency and uses zoneless change detection, improving performance:
+
+    ```typescript
+    // Automatically works with zoneless Angular apps
+    import { bootstrapApplication } from '@angular/platform-browser';
+    import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+    bootstrapApplication(AppComponent, {
+      providers: [
+        provideHotToastConfig()
+      ]
+    });
+    ```
+  </Accordion>
+
+  <Accordion title="Popover API (v6.1+)" icon="window">
+    Support for the native Popover API for better performance and accessibility:
+
+    ```typescript
+    provideHotToastConfig({
+      usePopover: true // Enable Popover API
+    })
+    ```
+  </Accordion>
+
+  <Accordion title="Angular CLI schematics (v4+)" icon="terminal">
+    Easy installation using `ng add`:
+
+    ```bash
+    ng add @ngxpert/hot-toast
+    ```
+
+    This automatically:
+    - Installs the package and dependencies
+    - Adds provider configuration
+    - Imports styles
+  </Accordion>
+
+  <Accordion title="Modern Angular features" icon="sparkles">
+    - Component inputs using `input()` syntax
+    - Improved TypeScript types
+    - Better tree-shaking and bundle size optimization
+  </Accordion>
+</AccordionGroup>
+
+## Common migration scenarios
+
+### Standalone components
+
+If you're using standalone components, the migration is seamless:
+
+**Before:**
+```typescript
+import { provideHotToastConfig } from '@ngneat/hot-toast';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig()
+  ]
+});
+```
+
+**After:**
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig()
+  ]
+});
+```
+
+### NgModule setup
+
+For NgModule-based applications:
+
+**Before:**
+```typescript
+import { provideHotToastConfig } from '@ngneat/hot-toast';
+
+@NgModule({
+  providers: [
+    provideHotToastConfig()
+  ]
+})
+export class AppModule {}
+```
+
+**After:**
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+@NgModule({
+  providers: [
+    provideHotToastConfig()
+  ]
+})
+export class AppModule {}
+```
+
+### Custom templates
+
+Custom templates continue to work without modification:
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  template: `
+    <ng-template #customToast let-data>
+      <div>{{ data.message }}</div>
+    </ng-template>
+  `
+})
+export class MyComponent {
+  @ViewChild('customToast') customToast!: TemplateRef<any>;
+  
+  constructor(private toast: HotToastService) {}
+  
+  showCustomToast() {
+    this.toast.show(this.customToast, {
+      data: { message: 'Custom message' }
+    });
+  }
+}
+```
+
+### Custom components
+
+Component-based toasts work identically:
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+import { MyToastComponent } from './my-toast.component';
+
+constructor(private toast: HotToastService) {}
+
+showComponentToast() {
+  this.toast.show(MyToastComponent, {
+    data: { customData: 'value' }
+  });
+}
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Module not found errors" icon="circle-exclamation">
+    If you see errors like `Cannot find module '@ngxpert/hot-toast'`:
+
+    1. Ensure you've updated all import statements
+    2. Clear your build cache: `rm -rf .angular`
+    3. Reinstall dependencies: `npm install`
+    4. Restart your development server
+  </Accordion>
+
+  <Accordion title="Styles not loading" icon="palette">
+    If toast styles aren't appearing:
+
+    1. Verify style imports are updated in `styles.scss` or `angular.json`
+    2. Check the path: `@ngxpert/hot-toast/src/styles/styles.css`
+    3. Clear browser cache
+    4. Rebuild your application: `ng build`
+  </Accordion>
+
+  <Accordion title="Type errors" icon="code">
+    If you encounter TypeScript errors:
+
+    1. Ensure you're using a compatible TypeScript version
+    2. Clear your IDE's TypeScript server cache
+    3. Delete `node_modules` and reinstall
+    4. Check that all imports are updated to `@ngxpert/hot-toast`
+  </Accordion>
+
+  <Accordion title="Both packages installed" icon="copy">
+    If you accidentally have both packages installed:
+
+    ```bash
+    npm uninstall @ngneat/hot-toast
+    rm -rf node_modules package-lock.json
+    npm install
+    ```
+
+    Then search your codebase for any remaining `@ngneat/hot-toast` imports.
+  </Accordion>
+</AccordionGroup>
+
+## Automated migration
+
+You can automate much of the migration using find and replace in your IDE or command line:
+
+### Using VS Code
+
+1. Press `Ctrl+Shift+H` (Windows/Linux) or `Cmd+Shift+H` (Mac)
+2. Find: `@ngneat/hot-toast`
+3. Replace: `@ngxpert/hot-toast`
+4. Click "Replace All"
+
+### Using command line
+
+```bash
+# macOS/Linux
+find src -type f \( -name "*.ts" -o -name "*.scss" -o -name "*.json" \) -exec sed -i '' 's/@ngneat\/hot-toast/@ngxpert\/hot-toast/g' {} +
+
+# Linux
+find src -type f \( -name "*.ts" -o -name "*.scss" -o -name "*.json" \) -exec sed -i 's/@ngneat\/hot-toast/@ngxpert\/hot-toast/g' {} +
+```
+
+## Rollback plan
+
+If you need to rollback for any reason:
+
+<Steps>
+  <Step title="Uninstall @ngxpert/hot-toast">
+    ```bash
+    npm uninstall @ngxpert/hot-toast
+    ```
+  </Step>
+
+  <Step title="Reinstall @ngneat/hot-toast">
+    ```bash
+    npm install @ngneat/hot-toast@<version>
+    ```
+  </Step>
+
+  <Step title="Revert code changes">
+    Use git to revert your import statement changes:
+    ```bash
+    git checkout HEAD -- src/
+    ```
+  </Step>
+</Steps>
+
+## Benefits of migrating
+
+<CardGroup cols={2}>
+  <Card title="Active maintenance" icon="wrench">
+    Regular updates and bug fixes from the @ngxpert team
+  </Card>
+  
+  <Card title="Modern Angular support" icon="angular">
+    Full support for Angular 17+ features including signals and zoneless
+  </Card>
+  
+  <Card title="Performance improvements" icon="gauge-high">
+    Optimized bundle size and runtime performance
+  </Card>
+  
+  <Card title="Community support" icon="users">
+    Active community and responsive issue tracking
+  </Card>
+</CardGroup>
+
+## Getting help
+
+If you encounter issues during migration:
+
+- Check the [compatibility guide](/migration/angular-versions) for version-specific information
+- Review the [GitHub repository](https://github.com/ngxpert/hot-toast) for examples
+- Ask questions in [GitHub Discussions](https://github.com/ngxpert/hot-toast/discussions)
+- Report bugs in [GitHub Issues](https://github.com/ngxpert/hot-toast/issues)
+
+<Note>
+The migration is usually completed in under 10 minutes for most projects. The main task is updating import statements.
+</Note>

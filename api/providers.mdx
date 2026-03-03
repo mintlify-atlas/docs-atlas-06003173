@@ -1,0 +1,254 @@
+---
+title: provideHotToastConfig
+description: Provider function for configuring Hot Toast globally
+---
+
+`provideHotToastConfig()` is a provider function used to configure Hot Toast globally in your Angular application.
+
+## Type signature
+
+```typescript
+function provideHotToastConfig(
+  config?: Partial<ToastConfig>
+): EnvironmentProviders
+```
+
+## Parameters
+
+<ParamField path="config" type="Partial<ToastConfig>" optional>
+  Global configuration object for all toasts. All properties are optional.
+</ParamField>
+
+## Returns
+
+`EnvironmentProviders` - Angular environment providers to include in your application configuration
+
+## Usage
+
+### Standalone application
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      position: 'top-right',
+      dismissible: true,
+      autoClose: true,
+      theme: 'toast',
+    }),
+  ],
+};
+```
+
+### With bootstrapApplication
+
+```typescript
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+import { AppComponent } from './app/app.component';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig({
+      reverseOrder: false,
+      visibleToasts: 5,
+      stacking: 'vertical',
+    }),
+  ],
+}).catch((err) => console.error(err));
+```
+
+### Module-based application
+
+```typescript
+import { NgModule } from '@angular/core';
+import { BrowserModule } from '@angular/platform-browser';
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+import { AppComponent } from './app.component';
+
+@NgModule({
+  declarations: [AppComponent],
+  imports: [BrowserModule],
+  providers: [
+    provideHotToastConfig({
+      position: 'bottom-center',
+      duration: 4000,
+    }),
+  ],
+  bootstrap: [AppComponent],
+})
+export class AppModule {}
+```
+
+## Configuration options
+
+See [ToastConfig](/api/toast-config) for all available configuration options.
+
+## Common configurations
+
+### Minimal configuration
+
+```typescript
+provideHotToastConfig({
+  position: 'top-right',
+})
+```
+
+### Custom styling
+
+```typescript
+provideHotToastConfig({
+  position: 'top-right',
+  theme: 'snackbar',
+  style: {
+    borderRadius: '8px',
+    background: '#333',
+    color: '#fff',
+  },
+  success: {
+    iconTheme: {
+      primary: '#10b981',
+    },
+  },
+  error: {
+    iconTheme: {
+      primary: '#ef4444',
+    },
+    duration: 5000,
+  },
+})
+```
+
+### Accessibility-focused
+
+```typescript
+provideHotToastConfig({
+  ariaLive: 'polite',
+  role: 'status',
+  dismissible: true,
+  autoClose: true,
+  duration: 5000,
+})
+```
+
+### Production-ready configuration
+
+```typescript
+provideHotToastConfig({
+  // Positioning
+  position: 'top-right',
+  reverseOrder: false,
+  
+  // Stacking
+  visibleToasts: 5,
+  stacking: 'vertical',
+  
+  // Behavior
+  dismissible: true,
+  autoClose: true,
+  
+  // Appearance
+  theme: 'toast',
+  
+  // Accessibility
+  ariaLive: 'polite',
+  role: 'status',
+  
+  // Type-specific configurations
+  success: {
+    duration: 3000,
+    iconTheme: {
+      primary: '#10b981',
+    },
+  },
+  error: {
+    duration: 5000,
+    iconTheme: {
+      primary: '#ef4444',
+    },
+  },
+  loading: {
+    duration: 30000,
+  },
+  warning: {
+    duration: 4000,
+    iconTheme: {
+      primary: '#f59e0b',
+    },
+  },
+  info: {
+    duration: 4000,
+    iconTheme: {
+      primary: '#3b82f6',
+    },
+  },
+})
+```
+
+## Without configuration
+
+You can also provide Hot Toast without any configuration to use all defaults:
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig(), // Uses all default values
+  ],
+};
+```
+
+## Runtime configuration
+
+You can also update configuration at runtime using the `HotToastService.defaultConfig` property:
+
+```typescript
+import { Component, inject, OnInit } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-root',
+  template: `<router-outlet />`,
+})
+export class AppComponent implements OnInit {
+  private toast = inject(HotToastService);
+
+  ngOnInit() {
+    // Update configuration at runtime
+    this.toast.defaultConfig = {
+      position: 'bottom-right',
+      duration: 5000,
+    };
+  }
+}
+```
+
+<Note>
+  Runtime configuration changes only affect toasts created after the change. Existing toasts are not updated.
+</Note>
+
+## Best practices
+
+<Warning>
+  Configure Hot Toast at the application level (in `app.config.ts` or `AppModule`) to ensure consistent behavior throughout your app.
+</Warning>
+
+1. **Set global defaults** - Configure common options globally to avoid repetition
+2. **Type-specific options** - Customize each toast type (success, error, etc.) individually
+3. **Accessibility** - Always configure appropriate ARIA attributes
+4. **Positioning** - Choose a consistent position that doesn't interfere with your UI
+5. **Duration** - Set appropriate durations based on message importance:
+   - Success messages: 3-4 seconds
+   - Error messages: 5-6 seconds
+   - Loading messages: 30+ seconds or `autoClose: false`
+
+## See also
+
+- [ToastConfig](/api/toast-config) - All configuration options
+- [Injection tokens](/api/tokens) - Additional configuration via tokens
+- [Getting started](/introduction) - Initial setup guide

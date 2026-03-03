@@ -1,0 +1,156 @@
+---
+title: Introduction
+description: Smoking hot toast notifications for Angular. Lightweight, customizable and beautiful by default.
+---
+
+<img
+  className="block"
+  src="https://github.com/ngxpert/hot-toast/assets/6831283/ae718568-d5ea-47bf-a41d-6aabc7d4a044"
+  alt="Hot Toast Demo"
+/>
+
+## Smoking hot notifications for Angular
+
+Hot Toast is a modern, lightweight toast notification library for Angular that brings delightful user feedback to your applications. Inspired by react-hot-toast, it provides an elegant API with powerful features while maintaining a tiny footprint.
+
+<CardGroup cols={2}>
+  <Card title="Zero configuration" icon="rocket">
+    Works beautifully out of the box with sensible defaults. Just inject the service and start showing toasts.
+  </Card>
+  <Card title="Fully customizable" icon="palette">
+    Customize every aspect - colors, icons, positions, themes, and even use your own components or templates.
+  </Card>
+  <Card title="Accessible by default" icon="universal-access">
+    Built-in ARIA support with configurable live regions, roles, and reduce motion support.
+  </Card>
+  <Card title="Observable-first API" icon="circle-nodes">
+    First-class RxJS integration with the `observe()` operator for seamless HTTP request handling.
+  </Card>
+  <Card title="Feature-rich" icon="stars">
+    Grouping, persistence across sessions, pause on hover, custom templates, dismissible toasts, and more.
+  </Card>
+  <Card title="Lightning fast" icon="bolt">
+    Optimized animations and rendering. Supports both toast and snackbar themes with depth or vertical stacking.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<AccordionGroup>
+  <Accordion title="Hot by default" icon="fire">
+    Beautiful animations and styling that work out of the box. No configuration needed to get started.
+  </Accordion>
+  
+  <Accordion title="Observable API" icon="timeline">
+    Track loading, success, and error states automatically with RxJS observables:
+    ```typescript
+    saveSettings(settings).pipe(
+      this.toast.observe({
+        loading: 'Saving...',
+        success: 'Settings saved!',
+        error: 'Could not save.'
+      })
+    ).subscribe();
+    ```
+  </Accordion>
+  
+  <Accordion title="Snackbar variation" icon="square">
+    Switch between toast (light) and snackbar (dark) themes instantly:
+    ```typescript
+    this.toast.success('Saved!', { theme: 'snackbar' });
+    ```
+  </Accordion>
+  
+  <Accordion title="Pause on hover" icon="hand">
+    Toasts automatically pause their auto-close timer when users hover over them.
+  </Accordion>
+  
+  <Accordion title="Events" icon="bell">
+    Subscribe to toast lifecycle events:
+    ```typescript
+    const toastRef = this.toast.success('Done!');
+    toastRef.afterClosed.subscribe(({ dismissedByAction, id }) => {
+      console.log('Toast closed', { dismissedByAction, id });
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Persistent toasts" icon="database">
+    Show toasts a limited number of times using localStorage or sessionStorage:
+    ```typescript
+    this.toast.info('New feature!', {
+      id: 'feature-announcement',
+      persist: { enabled: true, count: 3 }
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Grouping" icon="layer-group">
+    Group related toasts together with expand/collapse functionality.
+  </Accordion>
+  
+  <Accordion title="Custom templates & components" icon="code">
+    Use Angular templates or components for complete control:
+    ```typescript
+    this.toast.show(MyCustomComponent, {
+      data: { message: 'Custom content!' }
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Quick example
+
+```typescript
+import { Component } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-root',
+  template: `<button (click)="showToast()">Show Toast</button>`
+})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    this.toast.success('Hello Hot Toast!');
+  }
+}
+```
+
+<Note>
+  Hot Toast requires Angular 21+ and `@ngneat/overview` as a peer dependency. See the [installation guide](/installation) for version compatibility.
+</Note>
+
+## What makes it different?
+
+- **Angular-native**: Built specifically for Angular with full TypeScript support
+- **Observable integration**: The `observe()` operator makes handling async operations trivial
+- **Tiny bundle size**: Tree-shakeable and optimized for production
+- **Modern API**: Leverage the latest Angular features including standalone components
+- **Rich customization**: From simple text to complex component-based toasts
+- **Production-ready**: Used by teams worldwide with comprehensive test coverage
+
+## Browser support
+
+Hot Toast supports the latest versions of:
+
+- Chrome
+- Edge  
+- Firefox
+- Safari
+
+<Tip>
+  The library uses the Popover API when available (can be disabled) and gracefully degrades in older browsers.
+</Tip>
+
+## Ready to get started?
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Hot Toast in your Angular project
+  </Card>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Create your first toast in minutes
+  </Card>
+</CardGroup>

@@ -1,0 +1,280 @@
+---
+title: Basic usage
+description: Simple examples of all toast types and common use cases
+---
+
+## Toast types
+
+Hot Toast provides six different toast types, each with pre-configured styling and icons.
+
+<CodeGroup>
+
+```typescript Success
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showSuccess() {
+    this.toast.success('Successfully toasted!');
+  }
+}
+```
+
+```typescript Error
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showError() {
+    this.toast.error("This didn't work.");
+  }
+}
+```
+
+```typescript Warning
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showWarning() {
+    this.toast.warning('Please be cautious!');
+  }
+}
+```
+
+```typescript Info
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showInfo() {
+    this.toast.info('I must be super-useful!');
+  }
+}
+```
+
+```typescript Loading
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showLoading() {
+    this.toast.loading('I am on the 🛣 way...');
+  }
+}
+```
+
+```typescript Blank
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showBlank() {
+    this.toast.show('Hello World!');
+  }
+}
+```
+
+</CodeGroup>
+
+## Custom duration
+
+Control how long toasts remain visible with the `duration` option.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    this.toast.success('I need more time!', {
+      duration: 5000, // 5 seconds
+    });
+  }
+}
+```
+
+<Note>
+  Default durations: `3000ms` for most types, `4000ms` for errors, `30000ms` for loading
+</Note>
+
+## Disable auto close
+
+Keep toasts visible until manually dismissed by setting `autoClose: false`.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showPersistentToast() {
+    this.toast.show(
+      "This toast is super big. I don't think anyone could eat it in one bite.",
+      {
+        autoClose: false,
+        dismissible: true,
+      }
+    );
+  }
+}
+```
+
+<Tip>
+  When using `autoClose: false`, it's recommended to also set `dismissible: true` so users can close the toast.
+</Tip>
+
+## Positions
+
+Place toasts in any corner or edge of the screen.
+
+<CodeGroup>
+
+```typescript Individual toast
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    this.toast.show('I am on top-right', {
+      icon: '↗',
+      position: 'top-right',
+    });
+  }
+}
+```
+
+```typescript Global configuration
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      position: 'bottom-center',
+    }),
+  ],
+};
+```
+
+</CodeGroup>
+
+Available positions:
+- `top-left`
+- `top-center` (default)
+- `top-right`
+- `bottom-left`
+- `bottom-center`
+- `bottom-right`
+
+## Custom icons
+
+Replace default icons with emojis or custom components.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    this.toast.show('Good Job!', {
+      icon: '👏',
+    });
+  }
+}
+```
+
+## HTML content
+
+Render HTML directly in toast messages.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    const supportType = 'ground support';
+    this.toast.show(
+      `I don't know why I am <i>tilted</i>! Maybe I need some <u class="bg-toast-100">${supportType}</u>.`
+    );
+  }
+}
+```
+
+## Dismissible toasts
+
+Show a close button to let users manually dismiss toasts.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    this.toast.show('Dismissible', {
+      autoClose: false,
+      dismissible: true,
+      icon: '❎',
+    });
+  }
+}
+```
+
+## Unique toast IDs
+
+Prevent duplicate toasts by assigning unique IDs.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showToast() {
+    // Only one toast with this ID can be shown at a time
+    this.toast.show(
+      'I can have only single toast at a time, cz I have an unique id!',
+      { id: 'unique-toast' }
+    );
+  }
+}
+```
+
+<Note>
+  If a toast with the same ID already exists, the new toast will not be created.
+</Note>
+
+## Snackbar theme
+
+Use the dark snackbar theme for bottom notifications.
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+export class MyComponent {
+  constructor(private toast: HotToastService) {}
+
+  showSnackbar() {
+    this.toast.show('Snackbar', {
+      theme: 'snackbar',
+      icon: '🌞',
+      position: 'bottom-center',
+    });
+  }
+}
+```
+
+<Tip>
+  The snackbar theme works best with `position: 'bottom-center'`.
+</Tip>

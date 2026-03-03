@@ -1,0 +1,540 @@
+---
+title: Observable patterns
+description: Real-world examples with observables, HTTP requests, and async operations
+---
+
+## HTTP request tracking
+
+Automatically show loading, success, and error states for HTTP requests.
+
+### Basic HTTP example
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { catchError, of } from 'rxjs';
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
+@Component({
+  selector: 'app-user-form',
+  templateUrl: './user-form.component.html',
+})
+export class UserFormComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  createUser(userData: Partial<User>) {
+    this.http.post<User>('/api/users', userData)
+      .pipe(
+        this.toast.observe({
+          loading: 'Creating user...',
+          success: 'User created successfully!',
+          error: 'Failed to create user',
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe();
+  }
+}
+```
+
+### Dynamic success messages
+
+Show data from the response in the success toast.
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { catchError, of } from 'rxjs';
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
+@Component({
+  selector: 'app-user-form',
+  templateUrl: './user-form.component.html',
+})
+export class UserFormComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  createUser(userData: Partial<User>) {
+    this.http.post<User>('/api/users', userData)
+      .pipe(
+        this.toast.observe({
+          loading: 'Creating user...',
+          success: (user) => `${user.name} was created successfully!`,
+          error: (err) => `Error: ${err.error?.message || 'Unknown error'}`,
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe();
+  }
+}
+```
+
+### File upload progress
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient, HttpEventType } from '@angular/common/http';
+import { HotToastService, CreateHotToastRef } from '@ngxpert/hot-toast';
+import { filter, map, catchError, of } from 'rxjs';
+
+@Component({
+  selector: 'app-file-upload',
+  templateUrl: './file-upload.component.html',
+})
+export class FileUploadComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  uploadFile(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const toastRef = this.toast.loading('Uploading...');
+
+    this.http.post('/api/upload', formData, {
+      reportProgress: true,
+      observe: 'events',
+    })
+      .pipe(
+        map((event) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            const progress = Math.round((100 * event.loaded) / event.total!);
+            toastRef.updateMessage(`Uploading... ${progress}%`);
+          } else if (event.type === HttpEventType.Response) {
+            toastRef.updateToast({
+              type: 'success',
+              message: 'Upload complete!',
+              duration: 3000,
+            });
+          }
+          return event;
+        }),
+        catchError((error) => {
+          toastRef.updateToast({
+            type: 'error',
+            message: 'Upload failed',
+            duration: 4000,
+          });
+          return of(error);
+        })
+      )
+      .subscribe();
+  }
+}
+```
+
+## Multiple sequential operations
+
+Chain multiple async operations with individual toast updates.
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { switchMap, tap, catchError, of } from 'rxjs';
+
+interface Project {
+  id: number;
+  name: string;
+}
+
+interface DeployResult {
+  success: boolean;
+  url: string;
+}
+
+@Component({
+  selector: 'app-deployment',
+  templateUrl: './deployment.component.html',
+})
+export class DeploymentComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  deployProject(projectId: number) {
+    const toastRef = this.toast.loading('Building project...');
+
+    this.http.post<void>(`/api/projects/${projectId}/build`, {})
+      .pipe(
+        tap(() => {
+          toastRef.updateMessage('Running tests...');
+        }),
+        switchMap(() =>
+          this.http.post<void>(`/api/projects/${projectId}/test`, {})
+        ),
+        tap(() => {
+          toastRef.updateMessage('Deploying...');
+        }),
+        switchMap(() =>
+          this.http.post<DeployResult>(`/api/projects/${projectId}/deploy`, {})
+        ),
+        tap((result) => {
+          toastRef.updateToast({
+            type: 'success',
+            message: `Deployed to ${result.url}`,
+            duration: 5000,
+          });
+        }),
+        catchError((error) => {
+          toastRef.updateToast({
+            type: 'error',
+            message: `Deployment failed: ${error.error?.message || 'Unknown error'}`,
+            duration: 4000,
+          });
+          return of(error);
+        })
+      )
+      .subscribe();
+  }
+}
+```
+
+## Polling with updates
+
+Show status updates while polling an endpoint.
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { interval, switchMap, takeWhile, catchError, of } from 'rxjs';
+
+interface JobStatus {
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  progress: number;
+  message: string;
+}
+
+@Component({
+  selector: 'app-job-tracker',
+  templateUrl: './job-tracker.component.html',
+})
+export class JobTrackerComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  startJob(jobId: string) {
+    const toastRef = this.toast.loading('Starting job...');
+
+    interval(2000)
+      .pipe(
+        switchMap(() =>
+          this.http.get<JobStatus>(`/api/jobs/${jobId}/status`)
+        ),
+        takeWhile((status) => status.status !== 'completed' && status.status !== 'failed', true),
+        tap((status) => {
+          if (status.status === 'processing') {
+            toastRef.updateMessage(`Processing... ${status.progress}%`);
+          } else if (status.status === 'completed') {
+            toastRef.updateToast({
+              type: 'success',
+              message: status.message || 'Job completed!',
+              duration: 3000,
+            });
+          } else if (status.status === 'failed') {
+            toastRef.updateToast({
+              type: 'error',
+              message: status.message || 'Job failed',
+              duration: 4000,
+            });
+          }
+        }),
+        catchError((error) => {
+          toastRef.updateToast({
+            type: 'error',
+            message: 'Failed to check job status',
+            duration: 4000,
+          });
+          return of(error);
+        })
+      )
+      .subscribe();
+  }
+}
+```
+
+## Batch operations
+
+Handle multiple simultaneous operations with a single toast.
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { forkJoin, catchError, of } from 'rxjs';
+
+interface Item {
+  id: number;
+  name: string;
+}
+
+@Component({
+  selector: 'app-batch-delete',
+  templateUrl: './batch-delete.component.html',
+})
+export class BatchDeleteComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  deleteItems(itemIds: number[]) {
+    const deleteRequests = itemIds.map((id) =>
+      this.http.delete(`/api/items/${id}`).pipe(
+        catchError((error) => of({ error: true, id }))
+      )
+    );
+
+    forkJoin(deleteRequests)
+      .pipe(
+        this.toast.observe({
+          loading: `Deleting ${itemIds.length} items...`,
+          success: (results) => {
+            const errors = results.filter((r: any) => r?.error);
+            if (errors.length === 0) {
+              return `Successfully deleted ${itemIds.length} items`;
+            } else {
+              return `Deleted ${itemIds.length - errors.length}/${itemIds.length} items`;
+            }
+          },
+          error: 'Failed to delete items',
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe();
+  }
+}
+```
+
+## Retry with feedback
+
+Provide feedback during retry attempts.
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { retry, catchError, of, tap } from 'rxjs';
+
+@Component({
+  selector: 'app-api-call',
+  templateUrl: './api-call.component.html',
+})
+export class ApiCallComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  fetchData() {
+    let retryCount = 0;
+    const maxRetries = 3;
+    const toastRef = this.toast.loading('Loading data...');
+
+    this.http.get('/api/data')
+      .pipe(
+        retry({
+          count: maxRetries,
+          delay: (error, retryIndex) => {
+            retryCount = retryIndex;
+            toastRef.updateMessage(
+              `Connection failed, retrying... (${retryIndex}/${maxRetries})`
+            );
+            return interval(2000);
+          },
+        }),
+        tap((data) => {
+          toastRef.updateToast({
+            type: 'success',
+            message: 'Data loaded successfully!',
+            duration: 3000,
+          });
+        }),
+        catchError((error) => {
+          toastRef.updateToast({
+            type: 'error',
+            message: `Failed after ${maxRetries} attempts`,
+            duration: 4000,
+          });
+          return of(null);
+        })
+      )
+      .subscribe();
+  }
+}
+```
+
+## WebSocket status updates
+
+Show connection status and real-time updates.
+
+```typescript
+import { Component, OnDestroy } from '@angular/core';
+import { HotToastService, CreateHotToastRef } from '@ngxpert/hot-toast';
+import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
+import { catchError, of } from 'rxjs';
+
+interface WebSocketMessage {
+  type: 'status' | 'data' | 'error';
+  payload: any;
+}
+
+@Component({
+  selector: 'app-websocket',
+  templateUrl: './websocket.component.html',
+})
+export class WebSocketComponent implements OnDestroy {
+  private socket$: WebSocketSubject<WebSocketMessage>;
+  private connectionToast: CreateHotToastRef<unknown>;
+
+  constructor(private toast: HotToastService) {}
+
+  connect() {
+    this.connectionToast = this.toast.loading('Connecting to server...');
+
+    this.socket$ = webSocket({
+      url: 'wss://api.example.com/socket',
+      openObserver: {
+        next: () => {
+          this.connectionToast.updateToast({
+            type: 'success',
+            message: 'Connected to server',
+            duration: 2000,
+          });
+        },
+      },
+      closeObserver: {
+        next: () => {
+          this.toast.warning('Disconnected from server');
+        },
+      },
+    });
+
+    this.socket$
+      .pipe(
+        catchError((error) => {
+          this.connectionToast.updateToast({
+            type: 'error',
+            message: 'Connection failed',
+            duration: 4000,
+          });
+          return of(null);
+        })
+      )
+      .subscribe((message) => {
+        if (message?.type === 'data') {
+          this.toast.info('New data received', { duration: 2000 });
+        } else if (message?.type === 'error') {
+          this.toast.error(message.payload.message);
+        }
+      });
+  }
+
+  ngOnDestroy() {
+    if (this.socket$) {
+      this.socket$.complete();
+    }
+  }
+}
+```
+
+## Form submission with validation
+
+Show different toasts based on validation results.
+
+```typescript
+import { Component } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { catchError, of } from 'rxjs';
+
+interface FormData {
+  name: string;
+  email: string;
+  message: string;
+}
+
+interface ValidationError {
+  field: string;
+  message: string;
+}
+
+@Component({
+  selector: 'app-contact-form',
+  templateUrl: './contact-form.component.html',
+})
+export class ContactFormComponent {
+  contactForm: FormGroup;
+
+  constructor(
+    private fb: FormBuilder,
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {
+    this.contactForm = this.fb.group({
+      name: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      message: ['', [Validators.required, Validators.minLength(10)]],
+    });
+  }
+
+  onSubmit() {
+    if (this.contactForm.invalid) {
+      this.toast.error('Please fill in all required fields correctly');
+      return;
+    }
+
+    const formData = this.contactForm.value as FormData;
+
+    this.http.post('/api/contact', formData)
+      .pipe(
+        this.toast.observe({
+          loading: 'Sending message...',
+          success: 'Message sent successfully! We\'ll get back to you soon.',
+          error: (err) => {
+            if (err.error?.validationErrors) {
+              const errors = err.error.validationErrors as ValidationError[];
+              return `Validation failed: ${errors.map(e => e.message).join(', ')}`;
+            }
+            return 'Failed to send message. Please try again.';
+          },
+        }),
+        catchError((error) => of(error))
+      )
+      .subscribe((response) => {
+        if (response && !response.error) {
+          this.contactForm.reset();
+        }
+      });
+  }
+}
+```
+
+<Tip>
+  Always include `catchError` when using observables with toasts to prevent unhandled errors from breaking your application.
+</Tip>

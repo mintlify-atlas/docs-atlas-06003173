@@ -1,0 +1,281 @@
+---
+title: Installation
+description: Install Hot Toast for your Angular version and configure it in your project.
+---
+
+## Angular version compatibility
+
+Hot Toast versions are aligned with Angular versions. Choose the version that matches your Angular installation:
+
+| Hot Toast Version | Angular Version | Package Name |
+|-------------------|-----------------|-------------|
+| 6.x | >= 21 | `@ngxpert/hot-toast` |
+| 5.x | >= 20 < 21 | `@ngxpert/hot-toast` |
+| 4.x | >= 19 < 20 | `@ngxpert/hot-toast` |
+| 3.x | >= 18 < 19 | `@ngxpert/hot-toast` |
+| 1.x, 2.x | >= 17 < 18 | `@ngxpert/hot-toast` |
+
+<Note>
+  For Angular versions 9-16, use `@ngneat/hot-toast` instead of `@ngxpert/hot-toast`. See the [legacy documentation](https://www.npmjs.com/package/@ngneat/hot-toast) for details.
+</Note>
+
+## Installation
+
+<Tabs>
+  <Tab title="Angular 19+">
+    For Angular 19 and above, use the Angular CLI schematic for automatic setup:
+
+    ```bash
+    ng add @ngxpert/hot-toast
+    ```
+
+    This command will:
+    - Install `@ngxpert/hot-toast` and `@ngneat/overview` dependencies
+    - Add the provider to your app configuration
+    - Import the required styles automatically
+
+    <Tip>
+      The `ng add` schematic is the recommended installation method as it handles all configuration automatically.
+    </Tip>
+  </Tab>
+
+  <Tab title="Angular 17-18">
+    For Angular 17 and 18, install the packages manually:
+
+    <CodeGroup>
+      ```bash npm
+      npm install @ngneat/overview@7.0.0 @ngxpert/hot-toast
+      ```
+
+      ```bash yarn
+      yarn add @ngneat/overview@7.0.0 @ngxpert/hot-toast
+      ```
+
+      ```bash pnpm
+      pnpm add @ngneat/overview@7.0.0 @ngxpert/hot-toast
+      ```
+
+      ```bash bun
+      bun add @ngneat/overview@7.0.0 @ngxpert/hot-toast
+      ```
+    </CodeGroup>
+
+    Then follow the [configuration steps](#configuration) below.
+  </Tab>
+
+  <Tab title="Older versions">
+    For specific older Angular versions, install the compatible packages:
+
+    <CodeGroup>
+      ```bash Angular 16
+      npm install @ngneat/overview@5.1.1 @ngneat/hot-toast@6
+      ```
+
+      ```bash Angular 15
+      npm install @ngneat/overview@3.0.0 @ngneat/hot-toast@5
+      ```
+
+      ```bash Angular 13-14
+      npm install @ngneat/overview@3.0.0 @ngneat/hot-toast@4
+      ```
+
+      ```bash Angular 9-12
+      npm install @ngneat/overview@2.0.2 @ngneat/hot-toast@3
+      ```
+    </CodeGroup>
+
+    <Warning>
+      These versions use the `@ngneat/hot-toast` package name instead of `@ngxpert/hot-toast`.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Configuration
+
+If you installed manually (not using `ng add`), you'll need to configure Hot Toast:
+
+### Step 1: Add the provider
+
+<Tabs>
+  <Tab title="Standalone (app.config.ts)">
+    Add the `provideHotToastConfig()` to your app configuration:
+
+    ```typescript app.config.ts
+    import { ApplicationConfig } from '@angular/core';
+    import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+    export const appConfig: ApplicationConfig = {
+      providers: [
+        provideHotToastConfig(), // Add Hot Toast provider
+        // ... other providers
+      ]
+    };
+    ```
+
+    Or in your bootstrap function:
+
+    ```typescript main.ts
+    import { bootstrapApplication } from '@angular/platform-browser';
+    import { AppComponent } from './app/app.component';
+    import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+    bootstrapApplication(AppComponent, {
+      providers: [
+        provideHotToastConfig(),
+      ],
+    });
+    ```
+  </Tab>
+
+  <Tab title="Module-based (app.module.ts)">
+    Add the `provideHotToastConfig()` to your module's providers array:
+
+    ```typescript app.module.ts
+    import { NgModule } from '@angular/core';
+    import { BrowserModule } from '@angular/platform-browser';
+    import { provideHotToastConfig } from '@ngxpert/hot-toast';
+    import { AppComponent } from './app.component';
+
+    @NgModule({
+      declarations: [AppComponent],
+      imports: [BrowserModule],
+      providers: [
+        provideHotToastConfig(), // Add Hot Toast provider
+      ],
+      bootstrap: [AppComponent]
+    })
+    export class AppModule { }
+    ```
+  </Tab>
+</Tabs>
+
+### Step 2: Import styles
+
+Import the Hot Toast styles into your application:
+
+<Tabs>
+  <Tab title="SCSS">
+    If using SCSS, add this to your main `styles.scss` file:
+
+    ```scss styles.scss
+    @use '@ngxpert/hot-toast/src/styles/styles.scss';
+    ```
+  </Tab>
+
+  <Tab title="CSS (angular.json)">
+    If using CSS, add the stylesheet to your `angular.json` configuration:
+
+    ```json angular.json
+    {
+      "projects": {
+        "your-project": {
+          "architect": {
+            "build": {
+              "options": {
+                "styles": [
+                  "src/styles.css",
+                  "node_modules/@ngxpert/hot-toast/src/styles/styles.css"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Global configuration (optional)
+
+You can provide global configuration options when setting up the provider:
+
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      reverseOrder: true,        // Stack toasts in reverse order
+      dismissible: true,         // Show close button on all toasts
+      autoClose: false,          // Disable auto-close for all toasts
+      position: 'top-right',     // Default position
+      theme: 'snackbar',         // Use snackbar theme by default
+      visibleToasts: 5,          // Max visible toasts (0 = no limit)
+      stacking: 'vertical',      // Stacking style: 'vertical' or 'depth'
+    }),
+  ],
+};
+```
+
+<Note>
+  All global configuration options can be overridden per toast. See the API reference for all available options.
+</Note>
+
+### Available global options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `reverseOrder` | `boolean` | `false` | Reverse the order of toast stacking |
+| `visibleToasts` | `number` | `5` | Maximum number of visible toasts (0 for unlimited) |
+| `stacking` | `'vertical' \| 'depth'` | `'vertical'` | Stacking type for multiple toasts |
+| `position` | `ToastPosition` | `'top-center'` | Default position for toasts |
+| `dismissible` | `boolean` | `false` | Show close button by default |
+| `autoClose` | `boolean` | `true` | Auto-close toasts after duration |
+| `duration` | `number` | `3000` | Default duration in milliseconds |
+| `theme` | `'toast' \| 'snackbar'` | `'toast'` | Visual theme |
+| `usePopover` | `boolean` | `undefined` | Use Popover API if available |
+
+## Custom toast container (optional)
+
+By default, toasts are rendered in `document.body`. You can specify a custom container:
+
+```typescript
+import { HOT_TOAST_CONTAINER_TOKEN, provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig(),
+    {
+      provide: HOT_TOAST_CONTAINER_TOKEN,
+      useValue: '#custom-toast-container', // CSS selector
+    },
+  ],
+};
+```
+
+<Warning>
+  If the specified container element doesn't exist, Hot Toast will fall back to using `document.body` and log a warning.
+</Warning>
+
+## Verify installation
+
+Test your installation with a simple toast:
+
+```typescript
+import { Component } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-root',
+  template: `<button (click)="test()">Test Toast</button>`
+})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  test() {
+    this.toast.success('Hot Toast is working!');
+  }
+}
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Learn how to use Hot Toast in your components
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference">
+    Explore all available methods and options
+  </Card>
+</CardGroup>

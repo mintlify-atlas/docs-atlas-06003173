@@ -1,0 +1,499 @@
+---
+title: Type definitions
+description: TypeScript type definitions and interfaces
+---
+
+This page documents all TypeScript types, interfaces, and type aliases used in Hot Toast Angular.
+
+## Toast types
+
+### ToastType
+
+Defines the type/state of a toast notification.
+
+```typescript
+type ToastType = 'success' | 'error' | 'loading' | 'blank' | 'warning' | 'info'
+```
+
+**Values:**
+- `'success'` - Success state with checkmark icon
+- `'error'` - Error state with error icon
+- `'loading'` - Loading state with spinner icon
+- `'blank'` - Blank state with no default icon
+- `'warning'` - Warning state with warning icon
+- `'info'` - Info state with info icon (since v3.3.0)
+
+---
+
+### ToastPosition
+
+Defines where toasts appear on the screen.
+
+```typescript
+type ToastPosition = 
+  | 'top-left' 
+  | 'top-center' 
+  | 'top-right' 
+  | 'bottom-left' 
+  | 'bottom-center' 
+  | 'bottom-right'
+```
+
+**Example:**
+
+```typescript
+this.toast.success('Message', {
+  position: 'bottom-right',
+});
+```
+
+---
+
+### ToastTheme
+
+Visual theme variant for toasts.
+
+```typescript
+type ToastTheme = 'toast' | 'snackbar'
+```
+
+**Values:**
+- `'toast'` - Traditional toast appearance (default)
+- `'snackbar'` - Material Design snackbar appearance
+
+---
+
+### ToastStacking
+
+Defines how multiple toasts are stacked.
+
+```typescript
+type ToastStacking = 'vertical' | 'depth'
+```
+
+**Values:**
+- `'vertical'` - Toasts stack vertically (default)
+- `'depth'` - Toasts stack with depth/3D effect
+
+**Since:** v6.1.0
+
+---
+
+### ToastRole
+
+ARIA role for accessibility.
+
+```typescript
+type ToastRole = 'status' | 'alert'
+```
+
+**Values:**
+- `'status'` - For informational messages (default)
+- `'alert'` - For important messages that require attention
+
+---
+
+### ToastAriaLive
+
+ARIA live region politeness setting.
+
+```typescript
+type ToastAriaLive = 'assertive' | 'off' | 'polite'
+```
+
+**Values:**
+- `'polite'` - Waits for screen reader to finish (default)
+- `'assertive'` - Interrupts screen reader
+- `'off'` - Not announced by screen reader
+
+---
+
+## Icon types
+
+### IconTheme
+
+Customizes icon colors.
+
+```typescript
+type IconTheme = {
+  primary: string;
+  secondary?: string;
+}
+```
+
+<ParamField path="primary" type="string">
+  Primary color for the icon (required)
+</ParamField>
+
+<ParamField path="secondary" type="string" optional>
+  Secondary color for the icon
+</ParamField>
+
+**Example:**
+
+```typescript
+this.toast.success('Done!', {
+  iconTheme: {
+    primary: '#10b981',
+    secondary: '#ffffff',
+  },
+});
+```
+
+---
+
+## Function types
+
+### ValueOrFunction
+
+Represents a value or a function that returns a value.
+
+```typescript
+type ValueOrFunction<TValue, TArg> = TValue | ValueFunction<TValue, TArg>
+```
+
+**Where:**
+```typescript
+type ValueFunction<TValue, TArg> = (arg: TArg) => TValue
+```
+
+**Example:**
+
+```typescript
+// Static value
+this.toast.success('Success!');
+
+// Function value
+this.http.get('/api/data').pipe(
+  this.toast.observe({
+    loading: 'Loading...',
+    success: (data) => `Loaded ${data.count} items`,
+    error: (err) => `Error: ${err.message}`,
+  })
+);
+```
+
+---
+
+## Observable types
+
+### ObservableMessages
+
+Messages configuration for the `observe()` method.
+
+```typescript
+type ObservableMessages<T, DataType> = {
+  loading?: Content | ObservableLoading<DataType>;
+  success?: ValueOrFunction<Content, T> | ObservableSuccessOrError<T, DataType>;
+  error?: ValueOrFunction<Content, unknown> | ObservableSuccessOrError<unknown, DataType>;
+}
+```
+
+**Example:**
+
+```typescript
+this.http.post('/api/save', data).pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: (response) => `Saved ${response.id}`,
+    error: 'Failed to save',
+  })
+).subscribe();
+```
+
+---
+
+### ObservableLoading
+
+Loading message configuration with options.
+
+```typescript
+type ObservableLoading<DataType> = {
+  content: Content;
+} & ToastOptions<DataType>
+```
+
+**Example:**
+
+```typescript
+this.http.get('/api/data').pipe(
+  this.toast.observe({
+    loading: {
+      content: 'Loading...',
+      position: 'bottom-center',
+      icon: '⏳',
+    },
+    success: 'Loaded!',
+  })
+).subscribe();
+```
+
+---
+
+### ObservableSuccessOrError
+
+Success or error message configuration with options.
+
+```typescript
+type ObservableSuccessOrError<T, DataType> = {
+  content: ValueOrFunction<Content, T>;
+} & ToastOptions<DataType>
+```
+
+**Example:**
+
+```typescript
+this.http.delete('/api/item/123').pipe(
+  this.toast.observe({
+    loading: 'Deleting...',
+    success: {
+      content: 'Deleted successfully',
+      duration: 3000,
+      icon: '🗑️',
+    },
+    error: {
+      content: (err) => `Failed: ${err.message}`,
+      duration: 5000,
+    },
+  })
+).subscribe();
+```
+
+---
+
+## Update types
+
+### UpdateToastOptions
+
+Options that can be updated on an existing toast.
+
+```typescript
+type UpdateToastOptions<DataType> = Partial<
+  Pick<
+    Toast<DataType>,
+    'icon' | 'duration' | 'dismissible' | 'className' | 'style' | 'iconTheme' | 'type' | 'theme' | 'closeStyle'
+  >
+>
+```
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.loading('Loading...');
+
+// Update later
+toastRef.updateToast({
+  type: 'success',
+  duration: 3000,
+  icon: '✅',
+});
+```
+
+---
+
+## Event types
+
+### HotToastClose
+
+Event emitted when a toast is closed.
+
+```typescript
+interface HotToastClose {
+  dismissedByAction: boolean;
+  id: string;
+}
+```
+
+<ResponseField name="dismissedByAction" type="boolean">
+  Whether the toast was dismissed by user action (e.g., clicking close button)
+</ResponseField>
+
+<ResponseField name="id" type="string">
+  The ID of the closed toast
+</ResponseField>
+
+**Example:**
+
+```typescript
+const toastRef = this.toast.success('Done!');
+
+toastRef.afterClosed.subscribe((event) => {
+  if (event.dismissedByAction) {
+    console.log('User clicked close button');
+  }
+});
+```
+
+---
+
+### HotToastGroupEvent
+
+Event emitted when a toast group is toggled.
+
+```typescript
+interface HotToastGroupEvent {
+  byAction: boolean;
+  id: string;
+  event: 'collapse' | 'expand';
+}
+```
+
+<ResponseField name="byAction" type="boolean">
+  Whether the toggle was triggered by user action
+</ResponseField>
+
+<ResponseField name="id" type="string">
+  The ID of the toast group
+</ResponseField>
+
+<ResponseField name="event" type="'collapse' | 'expand'">
+  The type of toggle event
+</ResponseField>
+
+**Since:** v1.1.0
+
+---
+
+## Group types
+
+### HotToastGroupChild
+
+Configuration for a child toast in a group.
+
+```typescript
+interface HotToastGroupChild {
+  options: ToastOptions<unknown> & {
+    type?: ToastType;
+    message: Content;
+  };
+}
+```
+
+**Example:**
+
+```typescript
+this.toast.info('Multiple notifications', {
+  group: {
+    expandAndCollapsible: true,
+    children: [
+      {
+        options: {
+          type: 'success',
+          message: 'Item 1 completed',
+        },
+      },
+      {
+        options: {
+          type: 'success',
+          message: 'Item 2 completed',
+        },
+      },
+    ],
+  },
+});
+```
+
+---
+
+## Reference types
+
+### CreateHotToastRef
+
+Type returned by toast creation methods.
+
+```typescript
+type CreateHotToastRef<DataType> = Omit<Omit<HotToastRefProps<DataType>, 'appendTo'>, 'dispose'>
+```
+
+This is the public-facing toast reference type that excludes internal methods.
+
+---
+
+### DefaultDataType
+
+Default type for toast data when no generic is specified.
+
+```typescript
+type DefaultDataType = Record<string, unknown>
+```
+
+---
+
+## Interface types
+
+### Toast
+
+Complete toast object interface.
+
+```typescript
+interface Toast<DataType> {
+  type: ToastType;
+  id: string;
+  message: Content | undefined;
+  role: ToastRole;
+  ariaLive: ToastAriaLive;
+  icon?: Content;
+  duration?: number;
+  dismissible?: boolean;
+  autoClose?: boolean;
+  style?: Record<string, string>;
+  className?: string;
+  attributes?: Record<string, string>;
+  iconTheme?: IconTheme;
+  theme?: ToastTheme;
+  position?: ToastPosition;
+  closeStyle?: Record<string, string>;
+  createdAt: number;
+  visible: boolean;
+  height?: number;
+  observableMessages?: ObservableMessages<unknown, DataType>;
+  persist?: ToastPersistConfig;
+  injector?: Injector;
+  data?: DataType;
+  group?: {
+    expandAndCollapsible?: boolean;
+    btnStyle?: Record<string, string>;
+    className?: string;
+    children?: HotToastGroupChild[];
+    parent?: CreateHotToastRef<unknown>;
+  };
+}
+```
+
+---
+
+### DefaultToastOptions
+
+Extended options including type-specific defaults.
+
+```typescript
+type DefaultToastOptions = ToastOptions<unknown> & {
+  [key in ToastType]?: ToastOptions<unknown> & { content?: Content };
+}
+```
+
+Used in `ToastConfig` to define default options for each toast type.
+
+---
+
+## Content type
+
+The `Content` type is imported from `@ngneat/overview` and represents:
+
+```typescript
+type Content = string | TemplateRef<any> | Type<any>
+```
+
+**Example:**
+
+```typescript
+// String content
+this.toast.success('Hello!');
+
+// TemplateRef content
+@ViewChild('myTemplate') template: TemplateRef<any>;
+this.toast.success(this.template);
+
+// Component content
+this.toast.success(MyCustomComponent);
+```

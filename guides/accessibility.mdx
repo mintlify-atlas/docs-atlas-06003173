@@ -1,0 +1,400 @@
+---
+title: Accessibility
+description: Learn about accessibility features and ARIA support in Hot Toast
+---
+
+Hot Toast is built with accessibility in mind, providing proper ARIA attributes, screen reader support, and keyboard navigation out of the box.
+
+## ARIA live regions
+
+All toasts are announced to screen readers using ARIA live regions. This ensures users with assistive technologies are notified of important messages.
+
+### ariaLive property
+
+<ParamField path="ariaLive" type="'polite' | 'assertive' | 'off'" default="polite">
+  Controls how screen readers announce the toast.
+</ParamField>
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  // Polite announcement (default)
+  showInfo() {
+    this.toast.info('Settings saved', {
+      ariaLive: 'polite', // Waits for user to finish current task
+    });
+  }
+
+  // Assertive announcement for urgent messages
+  showError() {
+    this.toast.error('Critical error occurred!', {
+      ariaLive: 'assertive', // Interrupts immediately
+    });
+  }
+
+  // No announcement
+  showSilent() {
+    this.toast.success('Background task complete', {
+      ariaLive: 'off', // Not announced
+    });
+  }
+}
+```
+
+**When to use each value:**
+
+- `polite` (default) - For most notifications. Screen readers will announce after finishing current speech
+- `assertive` - For critical errors or urgent messages that need immediate attention
+- `off` - For decorative or non-essential notifications
+
+## ARIA roles
+
+<ParamField path="role" type="'status' | 'alert'" default="status">
+  Defines the ARIA role of the toast live region.
+</ParamField>
+
+```typescript
+// Status role (default) - For informational updates
+this.toast.success('File uploaded', {
+  role: 'status',
+});
+
+// Alert role - For important messages requiring attention
+this.toast.error('Form validation failed', {
+  role: 'alert',
+  ariaLive: 'assertive',
+});
+```
+
+**Role guidelines:**
+- `status` - General notifications and status updates
+- `alert` - Important messages that require user attention
+
+From the source code (hot-toast.model.ts:94-130), these ARIA attributes are applied to ensure proper accessibility.
+
+## Keyboard navigation
+
+### Dismissible toasts
+
+When toasts have close buttons, they are keyboard accessible:
+
+```typescript
+this.toast.info('Important message', {
+  dismissible: true, // Adds keyboard-accessible close button
+  autoClose: false,
+});
+```
+
+The close button:
+- Is focusable via Tab key
+- Can be activated with Enter or Space
+- Has `aria-label="Close"` for screen readers
+
+### Grouped toasts
+
+Expand/collapse buttons in grouped toasts are also keyboard accessible:
+
+```typescript
+this.toast.info('Notifications', {
+  group: {
+    expandAndCollapsible: true,
+    children: [...],
+  },
+});
+```
+
+The group button:
+- Is keyboard focusable
+- Has dynamic `aria-label` ("Expand" or "Collapse")
+- Announces state changes to screen readers
+
+From the source (hot-toast.component.html:42-49), the button includes proper ARIA labels.
+
+## Focus management
+
+Hot Toast follows accessibility best practices for focus:
+
+<Note>
+Focus is **not** moved to toasts automatically. This is intentional to avoid disrupting users in the middle of a workflow.
+</Note>
+
+### Why focus isn't moved
+
+From the README.md (line 362):
+
+> Focus is not, and should not be, moved to the hot-toast element. Moving the focus would be disruptive to a user in the middle of a workflow.
+
+### Alternative interactions
+
+For any action offered in a toast, provide alternative ways to perform that action:
+
+```typescript
+// Toast with action
+this.toast.success('File saved', {
+  // ... but also ensure the action is available via:
+  // - Keyboard shortcut (e.g., Ctrl+S)
+  // - Menu option
+  // - Button elsewhere in the UI
+});
+```
+
+## Actionable toasts
+
+For toasts with actions, follow these guidelines:
+
+<Steps>
+  <Step title="Disable auto-close">
+    Toasts with actions should remain visible until manually dismissed:
+    
+    ```typescript
+    this.toast.show(MyActionableComponent, {
+      autoClose: false,
+      dismissible: true,
+    });
+    ```
+  </Step>
+  
+  <Step title="Provide context in the message">
+    Screen reader users need to understand what action is available:
+    
+    ```typescript
+    this.toast.success('File uploaded. Click to view details.', {
+      autoClose: false,
+    });
+    ```
+  </Step>
+  
+  <Step title="Make interactive elements accessible">
+    When using custom components, ensure all interactive elements are keyboard accessible:
+    
+    ```typescript
+    @Component({
+      template: `
+        <div>
+          <p>{{ toastRef.data.message }}</p>
+          <button (click)="performAction()" aria-label="View details">
+            View
+          </button>
+        </div>
+      `,
+    })
+    export class ActionableToast {
+      constructor(public toastRef: HotToastRef) {}
+      
+      performAction() {
+        // Handle action
+        this.toastRef.close();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Custom attributes
+
+Add custom ARIA attributes for enhanced accessibility:
+
+```typescript
+this.toast.error('Form contains errors', {
+  attributes: {
+    'aria-describedby': 'error-details',
+    'data-error-count': '3',
+  },
+});
+```
+
+From the source (hot-toast.component.ts:330-335), custom attributes are properly applied to toast elements.
+
+## Reduce motion support
+
+Hot Toast respects the `prefers-reduced-motion` media query for users who prefer minimal animations.
+
+```scss
+// The library automatically handles reduced motion
+// Users with this system preference will see simpler animations
+@media (prefers-reduced-motion: reduce) {
+  // Animations are simplified automatically
+}
+```
+
+## Screen reader testing
+
+Test your toasts with screen readers:
+
+### NVDA (Windows)
+```typescript
+// Test different announcement levels
+this.toast.info('Polite announcement', { ariaLive: 'polite' });
+this.toast.error('Assertive announcement', { ariaLive: 'assertive' });
+```
+
+### VoiceOver (macOS)
+```typescript
+// Ensure proper role announcements
+this.toast.success('Status update', { role: 'status' });
+this.toast.error('Alert message', { role: 'alert' });
+```
+
+### JAWS (Windows)
+```typescript
+// Test with grouped toasts
+this.toast.info('Parent', {
+  group: {
+    expandAndCollapsible: true,
+    children: [...],
+  },
+});
+```
+
+## Best practices
+
+<Accordion title="Choose appropriate ARIA values">
+  Match the ARIA settings to the message importance:
+  
+  ```typescript
+  // Information - polite, status
+  this.toast.info('Auto-saved', {
+    ariaLive: 'polite',
+    role: 'status',
+  });
+  
+  // Warning - polite, alert
+  this.toast.warning('Session expiring soon', {
+    ariaLive: 'polite',
+    role: 'alert',
+  });
+  
+  // Error - assertive, alert
+  this.toast.error('Payment failed', {
+    ariaLive: 'assertive',
+    role: 'alert',
+  });
+  ```
+</Accordion>
+
+<Accordion title="Provide meaningful messages">
+  Messages should be clear and actionable for all users:
+  
+  ```typescript
+  // Good
+  this.toast.success('Profile updated successfully');
+  
+  // Bad
+  this.toast.success('Success!');
+  ```
+</Accordion>
+
+<Accordion title="Don't rely solely on color">
+  Use icons and text, not just color, to convey meaning:
+  
+  ```typescript
+  this.toast.error('Error: Invalid email format', {
+    icon: '❌', // Icon provides additional context
+  });
+  ```
+</Accordion>
+
+<Accordion title="Keep messages concise">
+  Screen readers read the entire message, so keep it brief:
+  
+  ```typescript
+  // Good
+  this.toast.success('File uploaded');
+  
+  // Too verbose
+  this.toast.success('The file has been successfully uploaded to the server and is now available for viewing');
+  ```
+</Accordion>
+
+<Accordion title="Allow sufficient time">
+  For important messages, extend the duration or disable auto-close:
+  
+  ```typescript
+  this.toast.warning('Important security update available', {
+    duration: 8000, // Longer duration
+    dismissible: true,
+  });
+  
+  // Or disable auto-close for critical messages
+  this.toast.error('Action required', {
+    autoClose: false,
+    dismissible: true,
+  });
+  ```
+</Accordion>
+
+## Global accessibility configuration
+
+Set default ARIA values for all toasts:
+
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig({
+      // Default ARIA settings
+      ariaLive: 'polite',
+      role: 'status',
+      
+      // Type-specific ARIA settings
+      error: {
+        ariaLive: 'assertive',
+        role: 'alert',
+        duration: 6000, // More time to read
+      },
+      warning: {
+        ariaLive: 'polite',
+        role: 'alert',
+      },
+    }),
+  ],
+});
+```
+
+## Testing checklist
+
+<Steps>
+  <Step title="Screen reader testing">
+    - Test with NVDA, JAWS, or VoiceOver
+    - Verify announcements are clear and timely
+    - Check that roles are announced correctly
+  </Step>
+  
+  <Step title="Keyboard navigation">
+    - Tab to close buttons
+    - Activate with Enter/Space
+    - Test grouped toast expand/collapse
+  </Step>
+  
+  <Step title="Visual accessibility">
+    - Test with high contrast mode
+    - Verify color contrast ratios
+    - Check focus indicators are visible
+  </Step>
+  
+  <Step title="Motion preferences">
+    - Test with `prefers-reduced-motion`
+    - Verify animations are reduced appropriately
+  </Step>
+  
+  <Step title="Timeout testing">
+    - Ensure sufficient time to read messages
+    - Test auto-close behavior
+    - Verify dismissible toasts work correctly
+  </Step>
+</Steps>
+
+<Warning>
+For toasts with interactive elements or actions, always set `autoClose: false` to accommodate screen reader users who need time to navigate to and activate the action.
+</Warning>
+
+## Resources
+
+- [ARIA Live Regions - MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions)
+- [WCAG 2.1 Guidelines](https://www.w3.org/WAI/WCAG21/quickref/)
+- [WebAIM Screen Reader Testing](https://webaim.org/articles/screenreader_testing/)

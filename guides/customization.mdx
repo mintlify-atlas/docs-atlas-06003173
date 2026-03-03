@@ -1,0 +1,220 @@
+---
+title: Customization
+description: Learn how to customize toast appearance with styles, icons, and themes
+---
+
+Hot Toast Angular provides extensive customization options to match your application's design. You can customize colors, icons, animations, and overall appearance of your toasts.
+
+## Custom styles
+
+You can apply custom styles to individual toasts using the `style` property:
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  showCustomToast() {
+    this.toast.success('Look at my styles!', {
+      style: {
+        border: '1px solid #713200',
+        padding: '16px',
+        color: '#713200',
+      },
+    });
+  }
+}
+```
+
+## Custom icons
+
+### String icons (emoji)
+
+The simplest way to customize icons is using emoji or text:
+
+```typescript
+this.toast.success('Task completed!', {
+  icon: '✅',
+});
+
+this.toast.error('Something went wrong', {
+  icon: '❌',
+});
+```
+
+### Icon theme colors
+
+Customize the default icon colors using the `iconTheme` property:
+
+```typescript
+this.toast.success('Settings saved!', {
+  iconTheme: {
+    primary: '#713200',
+    secondary: '#FFFAEE',
+  },
+});
+```
+
+The `iconTheme` property accepts:
+- `primary` - The main icon color
+- `secondary` - The secondary/background color (optional)
+
+### Custom icon components
+
+You can use Angular components or templates as custom icons:
+
+```typescript
+import { MyCustomIconComponent } from './my-custom-icon.component';
+
+this.toast.info('Custom icon toast', {
+  icon: MyCustomIconComponent,
+});
+```
+
+## Themes
+
+Hot Toast supports two built-in themes:
+
+### Toast theme (default)
+
+The classic toast notification appearance:
+
+```typescript
+this.toast.success('Default toast theme', {
+  theme: 'toast',
+});
+```
+
+### Snackbar theme
+
+A material design inspired snackbar:
+
+```typescript
+this.toast.success('Snackbar theme', {
+  theme: 'snackbar',
+});
+```
+
+## Close button styling
+
+Customize the close button appearance when using dismissible toasts:
+
+```typescript
+this.toast.success('Custom close button', {
+  dismissible: true,
+  closeStyle: {
+    background: '#713200',
+    color: '#FFFAEE',
+  },
+});
+```
+
+## CSS classes
+
+Add custom CSS classes to toast containers for advanced styling:
+
+```typescript
+this.toast.success('Custom class toast', {
+  className: 'my-custom-toast',
+});
+```
+
+Then in your stylesheet:
+
+```scss
+.my-custom-toast {
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  
+  .hot-toast-message {
+    font-weight: 600;
+  }
+}
+```
+
+## Global customization
+
+Set default styles for all toasts globally:
+
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHotToastConfig({
+      theme: 'snackbar',
+      style: {
+        border: '1px solid rgba(0,0,0,0.1)',
+      },
+      iconTheme: {
+        primary: '#0066FF',
+        secondary: '#E6F0FF',
+      },
+    }),
+  ],
+});
+```
+
+## Type-specific customization
+
+Customize default appearance for specific toast types:
+
+```typescript
+provideHotToastConfig({
+  success: {
+    iconTheme: {
+      primary: '#10B981',
+      secondary: '#D1FAE5',
+    },
+    style: {
+      background: '#F0FDF4',
+    },
+  },
+  error: {
+    iconTheme: {
+      primary: '#EF4444',
+      secondary: '#FEE2E2',
+    },
+    style: {
+      background: '#FEF2F2',
+    },
+  },
+})
+```
+
+<Tip>
+You can override global settings on a per-toast basis by passing options when creating individual toasts.
+</Tip>
+
+## Custom attributes
+
+Add custom HTML attributes to toast containers for testing or accessibility:
+
+```typescript
+this.toast.success('Test toast', {
+  attributes: {
+    'data-testid': 'success-toast',
+    'data-analytics': 'checkout-complete',
+  },
+});
+```
+
+## Position
+
+Control where toasts appear on screen:
+
+```typescript
+this.toast.success('Top right toast', {
+  position: 'top-right',
+});
+```
+
+Available positions:
+- `top-left`
+- `top-center` (default)
+- `top-right`
+- `bottom-left`
+- `bottom-center`
+- `bottom-right`

@@ -1,0 +1,266 @@
+---
+title: Styling and theming
+description: Customize the appearance of your toasts with themes, styles, and icons
+---
+
+Hot Toast provides flexible styling options to match your application's design. You can choose between two built-in themes, customize colors, apply custom CSS, and configure icons.
+
+## Themes
+
+Hot Toast includes two pre-built themes: `toast` (light) and `snackbar` (dark).
+
+### Toast theme (default)
+
+The default light theme with a white background:
+
+```typescript
+this.toast.show('This uses the default toast theme');
+```
+
+### Snackbar theme
+
+A dark theme suitable for bottom notifications:
+
+```typescript
+this.toast.show('Snackbar', {
+  theme: 'snackbar',
+  icon: '🌞',
+  position: 'bottom-center'
+});
+```
+
+<Tip>
+  The snackbar theme works best with `position: 'bottom-center'` for a Material Design-style experience.
+</Tip>
+
+## Custom styling
+
+You can apply custom styles using the `style` property, which accepts a record of CSS properties:
+
+```typescript
+this.toast.success('Look at my styles', {
+  style: {
+    border: '1px solid #713200',
+    padding: '16px',
+    color: '#713200',
+  },
+  iconTheme: {
+    primary: '#713200',
+    secondary: '#FFFAEE',
+  },
+});
+```
+
+### Style type
+
+```typescript
+style?: Record<string, string>;
+```
+
+## Icon customization
+
+### Using emoji icons
+
+The simplest way to customize icons is with emoji:
+
+```typescript
+this.toast.show('Good Job!', {
+  icon: '👏',
+});
+```
+
+### Icon theme colors
+
+Control the colors of the default type icons using `iconTheme`:
+
+```typescript
+iconTheme?: IconTheme;
+
+type IconTheme = {
+  primary: string;
+  secondary?: string;
+};
+```
+
+**Example:**
+
+```typescript
+this.toast.success('Themed icon', {
+  iconTheme: {
+    primary: '#713200',
+    secondary: '#FFFAEE',
+  },
+});
+```
+
+### Using template icons
+
+You can pass an Angular template for complete control:
+
+```typescript
+@ViewChild('customIcon') iconTemplate: TemplateRef<any>;
+
+showToast() {
+  this.toast.show('Custom icon', {
+    icon: this.iconTemplate
+  });
+}
+```
+
+```html
+<ng-template #customIcon>
+  <svg width="20" height="20">...</svg>
+</ng-template>
+```
+
+### Using component icons
+
+You can also use an Angular component as an icon:
+
+```typescript
+@Component({
+  selector: 'app-icon',
+  template: '✋',
+  standalone: true,
+})
+export class IconComponent {}
+
+this.toast.show('Component icon', {
+  icon: IconComponent
+});
+```
+
+## CSS classes
+
+Add custom CSS classes to toast containers:
+
+```typescript
+this.toast.show('Custom class', {
+  className: 'my-custom-toast',
+});
+```
+
+### Type definition
+
+```typescript
+className?: string;
+```
+
+## Close button styling
+
+Customize the appearance of the dismissible close button:
+
+```typescript
+this.toast.show('Custom close button', {
+  dismissible: true,
+  closeStyle: {
+    color: '#ff0000',
+    fontSize: '20px',
+  },
+});
+```
+
+### Type definition
+
+```typescript
+closeStyle?: Record<string, string>;
+```
+
+## HTML attributes
+
+Add custom HTML attributes to the toast element:
+
+```typescript
+this.toast.show('With attributes', {
+  attributes: {
+    'data-testid': 'success-toast',
+    'aria-label': 'Success notification',
+  },
+});
+```
+
+### Type definition
+
+```typescript
+attributes?: Record<string, string>;
+```
+
+<Note>
+  Attributes are applied to the toast container element using `renderer.setAttribute()`.
+</Note>
+
+## Global theme configuration
+
+Set default styling for all toasts using the global configuration:
+
+```typescript
+import { provideHotToastConfig } from '@ngxpert/hot-toast';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHotToastConfig({
+      theme: 'snackbar',
+      position: 'bottom-center',
+      style: {
+        border: '1px solid #333',
+      },
+    }),
+  ],
+};
+```
+
+## Type-specific styling
+
+Configure default styles for specific toast types:
+
+```typescript
+provideHotToastConfig({
+  success: {
+    style: {
+      background: '#10b981',
+      color: 'white',
+    },
+    iconTheme: {
+      primary: 'white',
+    },
+  },
+  error: {
+    style: {
+      background: '#ef4444',
+      color: 'white',
+    },
+  },
+})
+```
+
+## Complete styling example
+
+Here's a comprehensive example combining multiple styling options:
+
+```typescript
+const ref = this.toast.success('Fully customized toast', {
+  theme: 'toast',
+  position: 'top-right',
+  duration: 5000,
+  dismissible: true,
+  className: 'custom-success-toast',
+  style: {
+    border: '2px solid #10b981',
+    borderRadius: '8px',
+    padding: '16px',
+    background: '#f0fdf4',
+    color: '#166534',
+    fontWeight: '500',
+  },
+  iconTheme: {
+    primary: '#10b981',
+    secondary: '#dcfce7',
+  },
+  closeStyle: {
+    color: '#166534',
+  },
+  attributes: {
+    'data-theme': 'success',
+  },
+});
+```

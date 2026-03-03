@@ -1,0 +1,370 @@
+---
+title: Grouping
+description: Learn how to group related toasts together for better organization
+---
+
+Toast grouping allows you to organize related notifications together, making it easier for users to understand context and manage multiple notifications.
+
+## Overview
+
+The grouping feature allows you to:
+- Group multiple toasts under a parent toast
+- Expand and collapse grouped toasts
+- Customize group appearance and behavior
+- Pre-define groups or add toasts dynamically
+
+## Pre-grouping
+
+Define all child toasts when creating the parent toast:
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  showPreGroupedToasts() {
+    this.toast.success('File upload complete', {
+      group: {
+        expandAndCollapsible: true,
+        children: [
+          {
+            options: {
+              type: 'success',
+              message: 'image1.jpg uploaded',
+            },
+          },
+          {
+            options: {
+              type: 'success',
+              message: 'image2.jpg uploaded',
+            },
+          },
+          {
+            options: {
+              type: 'error',
+              message: 'image3.jpg failed',
+            },
+          },
+        ],
+      },
+    });
+  }
+}
+```
+
+## Post-grouping
+
+Add child toasts dynamically to an existing parent toast:
+
+```typescript
+import { HotToastService, CreateHotToastRef } from '@ngxpert/hot-toast';
+
+@Component({})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  uploadFiles() {
+    // Create parent toast
+    const parentToast = this.toast.loading('Uploading files...', {
+      group: {
+        expandAndCollapsible: true,
+      },
+    });
+
+    // Simulate file uploads
+    this.uploadFile('image1.jpg', parentToast);
+    this.uploadFile('image2.jpg', parentToast);
+    this.uploadFile('image3.jpg', parentToast);
+
+    // Update parent when done
+    setTimeout(() => {
+      parentToast.updateMessage('All files processed');
+      parentToast.updateToast({ type: 'success' });
+    }, 3000);
+  }
+
+  uploadFile(filename: string, parentToast: CreateHotToastRef<unknown>) {
+    setTimeout(() => {
+      this.toast.success(`${filename} uploaded`, {
+        group: {
+          parent: parentToast,
+        },
+      });
+    }, Math.random() * 2000);
+  }
+}
+```
+
+## Group configuration
+
+The `group` option accepts the following properties:
+
+### expandAndCollapsible
+
+<ParamField path="expandAndCollapsible" type="boolean" default="false">
+  Shows an expand/collapse button to toggle the visibility of child toasts.
+</ParamField>
+
+```typescript
+this.toast.info('Task updates', {
+  group: {
+    expandAndCollapsible: true,
+    children: [...],
+  },
+});
+```
+
+### parent
+
+<ParamField path="parent" type="CreateHotToastRef<unknown>">
+  Reference to the parent toast for post-grouping.
+</ParamField>
+
+```typescript
+const parent = this.toast.info('Parent');
+
+this.toast.success('Child 1', {
+  group: { parent },
+});
+```
+
+### children
+
+<ParamField path="children" type="HotToastGroupChild[]">
+  Array of child toast configurations for pre-grouping.
+</ParamField>
+
+```typescript
+interface HotToastGroupChild {
+  options: ToastOptions<unknown> & {
+    type?: ToastType;
+    message: Content;
+  };
+}
+
+this.toast.info('Notifications', {
+  group: {
+    children: [
+      {
+        options: {
+          type: 'success',
+          message: 'Task 1 complete',
+        },
+      },
+      {
+        options: {
+          type: 'warning',
+          message: 'Task 2 needs attention',
+        },
+      },
+    ],
+  },
+});
+```
+
+### btnStyle
+
+<ParamField path="btnStyle" type="Record<string, string>">
+  Custom CSS styles for the expand/collapse button.
+</ParamField>
+
+```typescript
+this.toast.info('Messages', {
+  group: {
+    expandAndCollapsible: true,
+    btnStyle: {
+      background: '#0066FF',
+      color: '#FFFFFF',
+    },
+    children: [...],
+  },
+});
+```
+
+### className
+
+<ParamField path="className" type="string">
+  CSS class name for the group container.
+</ParamField>
+
+```typescript
+this.toast.info('Updates', {
+  group: {
+    className: 'my-custom-group',
+    children: [...],
+  },
+});
+```
+
+## Working with group references
+
+Access child toast references from the parent:
+
+```typescript
+const parentToast = this.toast.info('Parent', {
+  group: {
+    expandAndCollapsible: true,
+  },
+});
+
+// Add children
+this.toast.success('Child 1', { group: { parent: parentToast } });
+this.toast.success('Child 2', { group: { parent: parentToast } });
+
+// Wait for all group refs to be attached
+parentToast.afterGroupRefsAttached.subscribe((refs) => {
+  console.log('All child refs:', refs);
+  console.log('Number of children:', refs.length);
+});
+
+// Access group refs directly
+console.log('Current children:', parentToast.groupRefs);
+```
+
+## Group events
+
+Listen to expand/collapse events:
+
+```typescript
+const parentToast = this.toast.info('Notifications', {
+  group: {
+    expandAndCollapsible: true,
+    children: [...],
+  },
+});
+
+parentToast.afterGroupToggled.subscribe((event) => {
+  console.log('Event type:', event.event); // 'expand' or 'collapse'
+  console.log('By user action:', event.byAction);
+  console.log('Toast ID:', event.id);
+});
+```
+
+## Programmatic control
+
+Control group expansion programmatically:
+
+```typescript
+const parentToast = this.toast.info('Messages', {
+  group: {
+    expandAndCollapsible: true,
+    children: [...],
+  },
+});
+
+// Toggle expansion
+parentToast.toggleGroup();
+
+// Check current state
+if (parentToast.groupExpanded) {
+  console.log('Group is expanded');
+}
+
+// Toggle with event data
+parentToast.toggleGroup({ byAction: true });
+```
+
+## Managing child toasts
+
+### Closing children individually
+
+Each child toast can be closed independently:
+
+```typescript
+const parent = this.toast.info('Tasks');
+
+const child1 = this.toast.success('Task 1', { group: { parent } });
+const child2 = this.toast.success('Task 2', { group: { parent } });
+
+// Close specific child
+child1.close();
+```
+
+### Closing all children
+
+When you close the parent toast, all children are automatically closed:
+
+```typescript
+const parent = this.toast.info('Parent', {
+  group: {
+    children: [...],
+  },
+});
+
+// Closes parent and all children
+parent.close();
+```
+
+## Use cases
+
+<Accordion title="File upload progress">
+  ```typescript
+  uploadMultipleFiles(files: File[]) {
+    const parent = this.toast.loading('Uploading files...', {
+      group: { expandAndCollapsible: true },
+    });
+
+    files.forEach(file => {
+      this.uploadService.upload(file).subscribe({
+        next: () => {
+          this.toast.success(`${file.name} uploaded`, {
+            group: { parent },
+          });
+        },
+        error: () => {
+          this.toast.error(`${file.name} failed`, {
+            group: { parent },
+          });
+        },
+      });
+    });
+  }
+  ```
+</Accordion>
+
+<Accordion title="Task execution with subtasks">
+  ```typescript
+  executeWorkflow() {
+    const workflow = this.toast.loading('Running workflow...', {
+      group: { expandAndCollapsible: true },
+    });
+
+    this.toast.info('Step 1: Validating data', { group: { parent: workflow } });
+    this.toast.info('Step 2: Processing', { group: { parent: workflow } });
+    this.toast.info('Step 3: Saving', { group: { parent: workflow } });
+
+    // Update as each step completes
+    workflow.afterGroupRefsAttached.subscribe((refs) => {
+      refs[0].updateToast({ type: 'success' });
+      refs[0].updateMessage('Step 1: Data validated ✓');
+    });
+  }
+  ```
+</Accordion>
+
+<Accordion title="Notification inbox">
+  ```typescript
+  showNotifications(category: string, notifications: Notification[]) {
+    this.toast.info(`${category} notifications`, {
+      autoClose: false,
+      dismissible: true,
+      group: {
+        expandAndCollapsible: true,
+        children: notifications.map(n => ({
+          options: {
+            type: n.type,
+            message: n.message,
+            autoClose: false,
+          },
+        })),
+      },
+    });
+  }
+  ```
+</Accordion>
+
+<Tip>
+Use `autoClose: false` with grouped toasts when you want users to have full control over when notifications are dismissed.
+</Tip>

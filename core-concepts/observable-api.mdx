@@ -1,0 +1,323 @@
+---
+title: Observable API
+description: Handle async operations elegantly with the observe() method
+---
+
+The `observe()` method provides an elegant way to show loading states and handle success/error outcomes for async operations. It automatically manages toast lifecycle based on Observable emissions.
+
+## Basic usage
+
+The `observe()` method returns an RxJS operator that you can pipe into any Observable:
+
+```typescript
+import { from, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+saveSettings(settings).pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: 'Settings saved!',
+    error: 'Could not save.',
+  }),
+  catchError((error) => of(error))
+).subscribe();
+```
+
+## How it works
+
+1. **Loading state:** Displays immediately when the Observable is subscribed to
+2. **Success state:** Shows when the Observable emits a value
+3. **Error state:** Shows when the Observable throws an error
+
+<Note>
+  The loading toast is automatically replaced with either the success or error toast based on the Observable outcome.
+</Note>
+
+## Method signature
+
+```typescript
+observe<T = unknown, DataType = unknown>(
+  messages: ObservableMessages<T, DataType>
+): (source: Observable<T>) => Observable<T>
+```
+
+### ObservableMessages type
+
+```typescript
+type ObservableMessages<T, DataType> = {
+  loading?: Content | ObservableLoading<DataType>;
+  success?: ValueOrFunction<Content, T> | ObservableSuccessOrError<T, DataType>;
+  error?: ValueOrFunction<Content, unknown> | ObservableSuccessOrError<unknown, DataType>;
+};
+
+type ObservableLoading<DataType> = {
+  content: Content;
+} & ToastOptions<DataType>;
+
+type ObservableSuccessOrError<T, DataType> = {
+  content: ValueOrFunction<Content, T>;
+} & ToastOptions<DataType>;
+
+type ValueOrFunction<TValue, TArg> = TValue | ((arg: TArg) => TValue);
+```
+
+## Using string messages
+
+The simplest form uses static strings:
+
+```typescript
+const promise = new Promise((resolve, reject) => {
+  setTimeout(Math.random() > 0.5 ? resolve : reject, 2000);
+});
+
+from(promise).pipe(
+  this.toast.observe({
+    loading: 'Preparing toast',
+    error: 'Whoops, it burnt',
+    success: "Here's your toast",
+  }),
+  catchError((error) => of(error))
+).subscribe();
+```
+
+## Using templates
+
+Pass Angular templates for rich content:
+
+```typescript
+@ViewChild('successTemplate') successTemplate: TemplateRef<any>;
+@ViewChild('errorTemplate') errorTemplate: TemplateRef<any>;
+
+saveSettings(settings).pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: this.successTemplate,
+    error: this.errorTemplate,
+  }),
+  catchError((error) => of(error))
+).subscribe();
+```
+
+```html
+<ng-template #successTemplate>
+  <b>Settings saved!</b>
+</ng-template>
+
+<ng-template #errorTemplate>
+  <b>Could not save.</b>
+</ng-template>
+```
+
+## Using functions
+
+Access the Observable's emitted value or error with functions:
+
+```typescript
+saveSettings(settings).pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: (response) => `Saved ${response.itemCount} items`,
+    error: (error) => `Failed: ${error.message}`,
+  }),
+  catchError((error) => of(error))
+).subscribe();
+```
+
+<Tip>
+  Functions are resolved using `resolveValueOrFunction()`, which checks if the value is an Angular component before treating it as a function.
+</Tip>
+
+## With options
+
+You can pass toast options for each state:
+
+```typescript
+from(promise).pipe(
+  this.toast.observe({
+    loading: { 
+      content: 'Preparing toast', 
+      style: { width: '200px' } 
+    },
+    error: { 
+      content: 'Whoops, it burnt', 
+      style: { width: '200px' },
+      duration: 5000 
+    },
+    success: { 
+      content: "Here's your toast", 
+      style: { width: '200px' },
+      icon: '🍞'
+    },
+  }),
+  catchError((error) => of(error))
+).subscribe();
+```
+
+## Duration calculation
+
+The success/error toast duration includes the time spent in the loading state:
+
+```typescript
+private createOrUpdateToast<T, DataType>(
+  messages: ObservableMessages<T, DataType>,
+  val: unknown,
+  toastRef: CreateHotToastRef<DataType>,
+  type: ToastType,
+  diff: number, // Time elapsed since loading started
+) {
+  // ...
+  const updatedOptions: UpdateToastOptions<DataType> = {
+    type,
+    duration: diff + HOT_TOAST_DEFAULT_TIMEOUTS[type],
+    ...options,
+    ...(options.duration && { duration: diff + options.duration }),
+  };
+  toastRef.updateToast(updatedOptions);
+}
+```
+
+<Note>
+  The `diff` value represents milliseconds elapsed. If loading took 2 seconds, the success toast will show for `2000 + duration`.
+</Note>
+
+## Implementation details
+
+The `observe()` method uses RxJS operators internally:
+
+```typescript
+observe<T = unknown, DataType = unknown>(
+  messages: ObservableMessages<T, DataType>,
+): (source: Observable<T>) => Observable<T> {
+  return (source) => {
+    let toastRef: CreateHotToastRef<DataType | unknown>;
+    let start = 0;
+
+    const loadingContent = messages.loading ?? this._defaultGlobalConfig.loading?.content;
+    const successContent = messages.success ?? this._defaultGlobalConfig.success?.content;
+    const errorContent = messages.error ?? this._defaultGlobalConfig.error?.content;
+
+    return defer(() => {
+      if (loadingContent) {
+        toastRef = this.createLoadingToast<T, DataType>(loadingContent);
+        start = Date.now();
+      }
+      return source.pipe(
+        tap({
+          ...(successContent && {
+            next: (val) => {
+              toastRef = this.createOrUpdateToast<T, DataType | unknown>(
+                messages,
+                val,
+                toastRef,
+                'success',
+                start === 0 ? start : Date.now() - start,
+              );
+            },
+          }),
+          ...(errorContent && {
+            error: (e) => {
+              toastRef = this.createOrUpdateToast<T, DataType | unknown>(
+                messages,
+                e,
+                toastRef,
+                'error',
+                start === 0 ? start : Date.now() - start,
+              );
+            },
+          }),
+        }),
+      );
+    });
+  };
+}
+```
+
+## Complete example
+
+Here's a real-world example with HTTP requests:
+
+```typescript
+import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { HotToastService } from '@ngxpert/hot-toast';
+import { catchError, of } from 'rxjs';
+
+interface SaveResponse {
+  id: string;
+  itemCount: number;
+}
+
+@Component({
+  selector: 'app-settings',
+  template: `
+    <button (click)="save()">Save Settings</button>
+  `,
+})
+export class SettingsComponent {
+  constructor(
+    private http: HttpClient,
+    private toast: HotToastService
+  ) {}
+
+  save() {
+    this.http.post<SaveResponse>('/api/settings', { /* data */ })
+      .pipe(
+        this.toast.observe({
+          loading: 'Saving your settings...',
+          success: (response) => `Successfully saved ${response.itemCount} settings`,
+          error: (error) => `Save failed: ${error.message}`,
+        }),
+        catchError((error) => {
+          console.error('Save error:', error);
+          return of(null);
+        })
+      )
+      .subscribe((response) => {
+        if (response) {
+          console.log('Save completed:', response);
+        }
+      });
+  }
+}
+```
+
+## Default messages
+
+If you don't provide messages, the library uses defaults from global config:
+
+```typescript
+const loadingContent = messages.loading ?? this._defaultGlobalConfig.loading?.content;
+const successContent = messages.success ?? this._defaultGlobalConfig.success?.content;
+const errorContent = messages.error ?? this._defaultGlobalConfig.error?.content;
+```
+
+Configure global defaults:
+
+```typescript
+provideHotToastConfig({
+  loading: { content: 'Loading...' },
+  success: { content: 'Success!' },
+  error: { content: 'Error occurred' },
+})
+```
+
+## Partial messages
+
+You don't need to provide all three states:
+
+```typescript
+// Only show loading and success
+operationA$.pipe(
+  this.toast.observe({
+    loading: 'Processing...',
+    success: 'Done!',
+  })
+).subscribe();
+
+// Only show errors
+operationB$.pipe(
+  this.toast.observe({
+    error: (e) => `Failed: ${e}`,
+  })
+).subscribe();
+```

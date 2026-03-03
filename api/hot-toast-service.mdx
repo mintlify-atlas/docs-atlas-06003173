@@ -1,0 +1,343 @@
+---
+title: HotToastService
+description: Core service for displaying toast notifications
+---
+
+`HotToastService` is the main service for creating and managing toast notifications in your Angular application.
+
+## Importing
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+```
+
+## Injection
+
+Inject the service in your component or service:
+
+```typescript
+import { Component, inject } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-root',
+  template: `<button (click)="showToast()">Show Toast</button>`,
+})
+export class AppComponent {
+  private toast = inject(HotToastService);
+
+  showToast() {
+    this.toast.success('Hello World!');
+  }
+}
+```
+
+## Methods
+
+### show()
+
+Opens a toast without any pre-configurations.
+
+```typescript
+show<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>,
+): CreateHotToastRef<DataType | unknown>
+```
+
+<ParamField path="message" type="Content">
+  The message to display in the toast. Can be a string, TemplateRef, or Component.
+</ParamField>
+
+<ParamField path="options" type="ToastOptions<DataType>">
+  Additional configuration options for the toast.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType | unknown>` - A reference to the created toast
+
+**Example:**
+
+```typescript
+this.toast.show('Basic message');
+
+this.toast.show('Custom toast', {
+  duration: 5000,
+  position: 'bottom-right',
+});
+```
+
+---
+
+### success()
+
+Opens a toast with pre-configurations for success state.
+
+```typescript
+success<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>,
+): CreateHotToastRef<DataType | unknown>
+```
+
+<ParamField path="message" type="Content">
+  The success message to display.
+</ParamField>
+
+<ParamField path="options" type="ToastOptions<DataType>">
+  Additional configuration options.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType | unknown>`
+
+**Example:**
+
+```typescript
+this.toast.success('Successfully saved!');
+
+this.toast.success('Profile updated', {
+  icon: '✅',
+});
+```
+
+---
+
+### error()
+
+Opens a toast with pre-configurations for error state.
+
+```typescript
+error<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>,
+): CreateHotToastRef<DataType | unknown>
+```
+
+<ParamField path="message" type="Content">
+  The error message to display.
+</ParamField>
+
+<ParamField path="options" type="ToastOptions<DataType>">
+  Additional configuration options.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType | unknown>`
+
+**Example:**
+
+```typescript
+this.toast.error('Something went wrong!');
+
+this.toast.error('Failed to save', {
+  duration: 6000,
+});
+```
+
+---
+
+### loading()
+
+Opens a toast with pre-configurations for loading state.
+
+```typescript
+loading<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>,
+): CreateHotToastRef<DataType | unknown>
+```
+
+<ParamField path="message" type="Content">
+  The loading message to display.
+</ParamField>
+
+<ParamField path="options" type="ToastOptions<DataType>">
+  Additional configuration options.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType | unknown>`
+
+**Example:**
+
+```typescript
+const loadingToast = this.toast.loading('Saving...');
+
+// Later, close it
+loadingToast.close();
+```
+
+---
+
+### warning()
+
+Opens a toast with pre-configurations for warning state.
+
+```typescript
+warning<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>,
+): CreateHotToastRef<DataType | unknown>
+```
+
+<ParamField path="message" type="Content">
+  The warning message to display.
+</ParamField>
+
+<ParamField path="options" type="ToastOptions<DataType>">
+  Additional configuration options.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType | unknown>`
+
+**Example:**
+
+```typescript
+this.toast.warning('Please check your input');
+```
+
+---
+
+### info()
+
+Opens a toast with pre-configurations for info state.
+
+```typescript
+info<DataType>(
+  message?: Content,
+  options?: ToastOptions<DataType>,
+): CreateHotToastRef<DataType | unknown>
+```
+
+<ParamField path="message" type="Content">
+  The info message to display.
+</ParamField>
+
+<ParamField path="options" type="ToastOptions<DataType>">
+  Additional configuration options.
+</ParamField>
+
+**Returns:** `CreateHotToastRef<DataType | unknown>`
+
+**Since:** v3.3.0
+
+**Example:**
+
+```typescript
+this.toast.info('New features available!');
+```
+
+---
+
+### observe()
+
+Creates an RxJS operator that displays a loading toast initially, then updates it based on the observable's state (success or error).
+
+```typescript
+observe<T = unknown, DataType = unknown>(
+  messages: ObservableMessages<T, DataType>
+): (source: Observable<T>) => Observable<T>
+```
+
+<ParamField path="messages" type="ObservableMessages<T, DataType>">
+  Messages for each state: loading, success, and error.
+</ParamField>
+
+**Returns:** An RxJS operator function
+
+**Example:**
+
+```typescript
+import { of } from 'rxjs';
+import { delay } from 'rxjs/operators';
+
+this.http.post('/api/save', data).pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: 'Saved successfully!',
+    error: 'Failed to save',
+  })
+).subscribe();
+
+// With dynamic messages
+this.http.post('/api/save', data).pipe(
+  this.toast.observe({
+    loading: 'Saving...',
+    success: (data) => `Saved ${data.name}!`,
+    error: (err) => `Error: ${err.message}`,
+  })
+).subscribe();
+```
+
+---
+
+### close()
+
+Closes one or all toasts.
+
+```typescript
+close(id?: string): void
+```
+
+<ParamField path="id" type="string" optional>
+  The ID of the toast to close. If not provided, all toasts will be closed.
+</ParamField>
+
+**Since:** v3.0.1 - Support for closing all toasts when ID is not provided
+
+**Example:**
+
+```typescript
+// Close specific toast
+const toastRef = this.toast.success('Hello');
+this.toast.close(toastRef.getToast().id);
+
+// Close all toasts
+this.toast.close();
+```
+
+---
+
+## Properties
+
+### defaultConfig
+
+Gets or sets the default configuration for all toasts.
+
+```typescript
+get defaultConfig(): ToastConfig
+set defaultConfig(config: ToastConfig)
+```
+
+**Example:**
+
+```typescript
+// Get current config
+const config = this.toast.defaultConfig;
+
+// Update config
+this.toast.defaultConfig = {
+  position: 'bottom-right',
+  duration: 5000,
+  theme: 'snackbar',
+};
+```
+
+<Note>
+  Changes to `defaultConfig` will apply to all future toasts, but not to toasts that are already displayed.
+</Note>
+
+## Type parameters
+
+Most methods accept a generic `DataType` parameter that allows you to pass typed data to your toast:
+
+```typescript
+interface UserData {
+  username: string;
+  action: string;
+}
+
+const toastRef = this.toast.success<UserData>('Welcome!', {
+  data: { username: 'John', action: 'login' },
+});
+
+// Access typed data
+console.log(toastRef.data.username); // 'John'
+```

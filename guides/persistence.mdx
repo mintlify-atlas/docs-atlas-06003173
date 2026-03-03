@@ -1,0 +1,368 @@
+---
+title: Persistence
+description: How to use persistent toasts to limit toast frequency across browser sessions
+---
+
+The persistence feature allows you to control how many times a specific toast is shown to a user across browser sessions. This is useful for onboarding messages, announcements, or other notifications that shouldn't be shown repeatedly.
+
+## Overview
+
+Persistence works by:
+1. Storing a counter in browser storage (localStorage or sessionStorage)
+2. Decrementing the counter each time the toast is shown
+3. Preventing the toast from appearing once the counter reaches zero
+
+## Basic usage
+
+```typescript
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({})
+export class AppComponent {
+  constructor(private toast: HotToastService) {}
+
+  showWelcomeMessage() {
+    this.toast.info('Welcome! Here\'s how to get started...', {
+      id: 'welcome-message',
+      persist: {
+        enabled: true,
+        count: 3, // Show max 3 times
+      },
+    });
+  }
+}
+```
+
+The toast will be shown a maximum of 3 times across all browser sessions. After that, it won't appear again.
+
+<Warning>
+You must provide an `id` when using persistence. The ID is used to track the toast in storage.
+</Warning>
+
+## Persistence configuration
+
+The `persist` option accepts a `ToastPersistConfig` object:
+
+### enabled
+
+<ParamField path="enabled" type="boolean" default="false">
+  Enable or disable persistence for this toast.
+</ParamField>
+
+```typescript
+this.toast.info('Feature announcement', {
+  id: 'feature-v2',
+  persist: {
+    enabled: true,
+    count: 1,
+  },
+});
+```
+
+### count
+
+<ParamField path="count" type="number" default="1">
+  The maximum number of times the toast should be shown.
+</ParamField>
+
+```typescript
+// Show only once
+this.toast.info('One-time tip', {
+  id: 'onboarding-tip-1',
+  persist: {
+    enabled: true,
+    count: 1,
+  },
+});
+
+// Show up to 5 times
+this.toast.info('Survey invitation', {
+  id: 'user-survey-2024',
+  persist: {
+    enabled: true,
+    count: 5,
+  },
+});
+```
+
+### storage
+
+<ParamField path="storage" type="'local' | 'session'" default="local">
+  Which browser storage to use for persistence.
+</ParamField>
+
+```typescript
+// Persist across all tabs and browser restarts
+this.toast.info('Important update', {
+  id: 'app-update-v3',
+  persist: {
+    enabled: true,
+    storage: 'local', // Default
+  },
+});
+
+// Persist only for current browser session
+this.toast.info('Session tips', {
+  id: 'session-help',
+  persist: {
+    enabled: true,
+    storage: 'session',
+  },
+});
+```
+
+**localStorage vs sessionStorage:**
+- `local` - Persists across browser restarts and tabs
+- `session` - Cleared when the browser tab is closed
+
+### key
+
+<ParamField path="key" type="string" default="ngxpert/hototast-${id}">
+  Custom storage key pattern. `${id}` is replaced with the toast ID.
+</ParamField>
+
+```typescript
+this.toast.info('Custom storage', {
+  id: 'announcement-1',
+  persist: {
+    enabled: true,
+    key: 'myapp/toasts/${id}',
+  },
+});
+
+// Stored as: 'myapp/toasts/announcement-1'
+```
+
+<Note>
+The default key pattern from the source code is `'ngxpert/hototast-${id}'` (hot-toast.model.ts:386).
+</Note>
+
+## Complete example
+
+Here's a comprehensive example showing various persistence scenarios:
+
+```typescript
+import { Component, OnInit } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
+
+@Component({
+  selector: 'app-root',
+  template: `...`,
+})
+export class AppComponent implements OnInit {
+  constructor(private toast: HotToastService) {}
+
+  ngOnInit() {
+    // Show once across all sessions
+    this.showWelcomeMessage();
+    
+    // Show up to 3 times per session
+    this.showSessionTips();
+    
+    // Show feature announcement max 5 times
+    this.showFeatureAnnouncement();
+  }
+
+  showWelcomeMessage() {
+    this.toast.success('Welcome to our app!', {
+      id: 'first-time-welcome',
+      duration: 5000,
+      persist: {
+        enabled: true,
+        count: 1,
+        storage: 'local',
+      },
+    });
+  }
+
+  showSessionTips() {
+    this.toast.info('Tip: Use Ctrl+K for quick search', {
+      id: 'search-tip',
+      persist: {
+        enabled: true,
+        count: 3,
+        storage: 'session',
+      },
+    });
+  }
+
+  showFeatureAnnouncement() {
+    this.toast.success('New feature: Dark mode is here!', {
+      id: 'dark-mode-announcement',
+      dismissible: true,
+      persist: {
+        enabled: true,
+        count: 5,
+        storage: 'local',
+        key: 'myapp/announcements/${id}',
+      },
+    });
+  }
+}
+```
+
+## Storage structure
+
+The persistence feature stores data in the browser storage as:
+
+```javascript
+// Key format
+'ngxpert/hototast-welcome-message'
+
+// Value (remaining count)
+'2'
+```
+
+Each time the toast is shown, the count is decremented:
+- Initial: `'3'`
+- After 1st show: `'2'`
+- After 2nd show: `'1'`
+- After 3rd show: `'0'`
+- After that: Toast won't appear
+
+## Resetting persistence
+
+To reset a persistent toast manually:
+
+```typescript
+// Remove from localStorage
+localStorage.removeItem('ngxpert/hototast-welcome-message');
+
+// Or use custom key
+localStorage.removeItem('myapp/toasts/announcement-1');
+
+// For sessionStorage
+sessionStorage.removeItem('ngxpert/hototast-session-tip');
+```
+
+## Use cases
+
+<Accordion title="First-time user onboarding">
+  ```typescript
+  ngOnInit() {
+    // Show welcome tour only once
+    this.toast.success('Welcome! Click here to start the tour', {
+      id: 'welcome-tour',
+      autoClose: false,
+      dismissible: true,
+      persist: {
+        enabled: true,
+        count: 1,
+      },
+    });
+  }
+  ```
+</Accordion>
+
+<Accordion title="Feature announcements">
+  ```typescript
+  announceNewFeature() {
+    this.toast.info('🎉 New feature: Export to PDF!', {
+      id: 'pdf-export-feature-v1',
+      duration: 8000,
+      dismissible: true,
+      persist: {
+        enabled: true,
+        count: 3, // Show up to 3 times
+      },
+    });
+  }
+  ```
+</Accordion>
+
+<Accordion title="Survey or feedback requests">
+  ```typescript
+  requestFeedback() {
+    this.toast.success('Enjoying the app? Share your feedback!', {
+      id: 'feedback-survey-2024-q1',
+      autoClose: false,
+      dismissible: true,
+      persist: {
+        enabled: true,
+        count: 2,
+        storage: 'local',
+      },
+    });
+  }
+  ```
+</Accordion>
+
+<Accordion title="Session-specific tips">
+  ```typescript
+  showKeyboardShortcutTip() {
+    this.toast.info('💡 Pro tip: Press / to search', {
+      id: 'keyboard-shortcut-tip',
+      persist: {
+        enabled: true,
+        count: 3,
+        storage: 'session', // Reset each session
+      },
+    });
+  }
+  ```
+</Accordion>
+
+<Accordion title="Version-specific migrations">
+  ```typescript
+  showMigrationNotice() {
+    this.toast.warning('Action required: Update your profile', {
+      id: 'migration-v2-to-v3',
+      autoClose: false,
+      dismissible: true,
+      persist: {
+        enabled: true,
+        count: 10, // Show persistently until acted upon
+      },
+    });
+  }
+  ```
+</Accordion>
+
+## Best practices
+
+<Steps>
+  <Step title="Always use unique IDs">
+    Each persistent toast needs a unique, descriptive ID that won't conflict with others.
+    
+    ```typescript
+    // Good
+    id: 'onboarding-step-1-v2'
+    
+    // Bad
+    id: 'toast-1'
+    ```
+  </Step>
+  
+  <Step title="Choose appropriate counts">
+    Consider the importance and intrusiveness of the message:
+    - Critical updates: 5-10 times
+    - Feature announcements: 2-3 times
+    - Onboarding: 1 time
+    - Tips: 3-5 times
+  </Step>
+  
+  <Step title="Use session storage for ephemeral messages">
+    For tips or helpers that should reset each session, use `storage: 'session'`.
+  </Step>
+  
+  <Step title="Version your IDs">
+    Include version numbers in IDs to show new announcements for updates:
+    
+    ```typescript
+    id: 'feature-announcement-v2.1'
+    ```
+  </Step>
+  
+  <Step title="Make persistent toasts dismissible">
+    Always allow users to dismiss persistent toasts to avoid frustration:
+    
+    ```typescript
+    persist: { enabled: true },
+    dismissible: true
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+Test persistence in incognito/private browsing mode to verify the behavior without interfering with your normal browser storage.
+</Tip>
