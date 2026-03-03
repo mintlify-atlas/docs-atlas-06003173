@@ -1,0 +1,117 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Hot Toast",
+  "projectDescription": "Smoking hot toast notifications for Angular - lightweight, customizable and beautiful by default.",
+  "theme": "palm",
+  "primaryColor": "#FF6B35",
+  "lightColor": "#FFB5A0",
+  "darkColor": "#D9441F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "core-concepts/toast-types",
+              "core-concepts/styling-theming",
+              "core-concepts/positioning",
+              "core-concepts/observable-api"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/customization",
+              "guides/toast-options",
+              "guides/grouping",
+              "guides/persistence",
+              "guides/accessibility",
+              "guides/custom-components"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/basic-usage",
+              "examples/advanced-patterns",
+              "examples/custom-styling",
+              "examples/observable-patterns"
+            ]
+          },
+          {
+            "group": "Migration",
+            "pages": [
+              "migration/angular-versions",
+              "migration/from-ngneat"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api/hot-toast-service"
+            ]
+          },
+          {
+            "group": "Classes & Types",
+            "pages": [
+              "api/hot-toast-ref",
+              "api/toast-config",
+              "api/toast-options",
+              "api/types"
+            ]
+          },
+          {
+            "group": "Providers & Tokens",
+            "pages": [
+              "api/providers",
+              "api/tokens"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multiple toast types (success, error, loading, warning, info)",
+    "Observable API for async operations",
+    "Customizable styling and theming (toast/snackbar)",
+    "Flexible positioning options",
+    "Toast grouping and hierarchies",
+    "Persistence across sessions",
+    "Full accessibility with ARIA support",
+    "Angular schematics for easy setup"
+  ],
+  "publicApiSurface": [
+    "HotToastService.show()",
+    "HotToastService.success()",
+    "HotToastService.error()",
+    "HotToastService.warning()",
+    "HotToastService.loading()",
+    "HotToastService.info()",
+    "HotToastService.observe()",
+    "HotToastService.close()",
+    "provideHotToastConfig()",
+    "HotToastRef",
+    "ToastConfig",
+    "ToastOptions",
+    "ToastPosition",
+    "ToastType",
+    "HOT_TOAST_CONTAINER_TOKEN",
+    "HOT_TOAST_USE_POPOVER_TOKEN"
+  ]
+}
